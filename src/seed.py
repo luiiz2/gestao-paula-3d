@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import argparse
 import random
+import threading
 from datetime import date, timedelta
 from pathlib import Path
 
 from src.database import (
     STATUS_PEDIDOS,
+    banco_vazio,
     criar_insumo,
     criar_pedido,
     init_db,
@@ -16,6 +18,9 @@ from src.database import (
     listar_insumos,
     registrar_movimentacao_insumo,
 )
+
+# Evita corrida em inicializações simultâneas no Streamlit Community Cloud
+_INIT_LOCK = threading.Lock()
 
 CLIENTES_DEMO: tuple[str, ...] = (
     "Mariana Costa",
@@ -51,11 +56,13 @@ def popular_banco_demo(
     db_path: Path | None = None,
     *,
     limpar_antes: bool = False,
-) -> dict[str, int]:
-    """Popula 8 insumos e 36 pedidos cobrindo 2 meses de operação com alertas reais."""
+) -> dict[str, int | bool]:
+    """Popula 8 insumos e 36 pedidos de forma idempotente (não duplica se já houver dados)."""
     target = init_db(db_path)
     if limpar_antes:
         limpar_dados(target)
+    elif not banco_vazio(target):
+        return {"insumos": 0, "pedidos": 0, "seeded": False}
 
     rng = random.Random(42)
     hoje = date.today()
@@ -152,7 +159,21 @@ def popular_banco_demo(
             data_mov=data_ajuste,
         )
 
-    return {"insumos": len(definicao_insumos), "pedidos": total_pedidos}
+    return {"insumos": len(definicao_insumos), "pedidos": total_pedidos, "seeded": True}
+
+
+def inicializar_banco_e_seed_se_vazio(
+    db_path: Path | None = None,
+    *,
+    auto_seed: bool = True,
+) -> tuple[Path, bool]:
+    """Cria schema se necessário e popula 2 meses demo apenas quando o banco estiver vazio."""
+    with _INIT_LOCK:
+        target = init_db(db_path)
+        if auto_seed and banco_vazio(target):
+            resultado = popular_banco_demo(target, limpar_antes=False)
+            return target, bool(resultado["seeded"])
+        return target, False
 
 
 def main() -> int:
@@ -166,10 +187,13 @@ def main() -> int:
     )
     args = parser.parse_args()
     resumo = popular_banco_demo(limpar_antes=args.reset)
-    print(
-        f"Carga de demonstração concluída: {resumo['insumos']} insumos e "
-        f"{resumo['pedidos']} pedidos (últimos 2 meses)."
-    )
+    if resumo["seeded"]:
+        print(
+            f"Carga de demonstração concluída: {resumo['insumos']} insumos e "
+            f"{resumo['pedidos']} pedidos (últimos 2 meses)."
+        )
+    else:
+        print("Banco já contém dados. Nada foi alterado (use --reset para recriar).")
     return 0
 
 

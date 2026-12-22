@@ -28,16 +28,14 @@ from src.database import (
     UNIDADES_INSUMO,
     atualizar_parametros_insumo,
     atualizar_status_pedido,
-    banco_vazio,
     criar_insumo,
     criar_pedido,
     get_db_path,
-    init_db,
     listar_insumos,
     listar_insumos_criticos,
     registrar_movimentacao_insumo,
 )
-from src.seed import popular_banco_demo
+from src.seed import inicializar_banco_e_seed_se_vazio, popular_banco_demo
 
 load_dotenv(override=False)
 
@@ -56,14 +54,29 @@ def _formatar_brl(valor: float) -> str:
 
 
 def _auto_seed_habilitado() -> bool:
-    valor = os.getenv("AUTO_SEED_IF_EMPTY", "true").strip().lower()
-    return valor in {"1", "true", "yes", "sim"}
+    valor = os.getenv("AUTO_SEED_IF_EMPTY", "").strip()
+    if not valor:
+        try:
+            bruto = st.secrets.get("AUTO_SEED_IF_EMPTY", "true")
+            valor = str(bruto).strip() if bruto is not None else "true"
+        except Exception:
+            valor = "true"
+    return valor.lower() in {"1", "true", "yes", "sim"}
 
 
 def _inicializar_banco() -> Path:
-    db_path = init_db(get_db_path())
-    if _auto_seed_habilitado() and banco_vazio(db_path):
-        popular_banco_demo(db_path, limpar_antes=False)
+    db_path = get_db_path()
+    chave_sessao = "paula3d_db_pronto_para"
+    if st.session_state.get(chave_sessao) != str(db_path):
+        db_path, seeded = inicializar_banco_e_seed_se_vazio(
+            db_path,
+            auto_seed=_auto_seed_habilitado(),
+        )
+        st.session_state[chave_sessao] = str(db_path)
+        if seeded:
+            st.session_state["paula3d_flash_ok"] = (
+                "Base inicial de demonstração carregada (2 meses de dados fictícios)."
+            )
     return db_path
 
 

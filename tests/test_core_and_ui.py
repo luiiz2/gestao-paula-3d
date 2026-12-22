@@ -22,14 +22,16 @@ from src.analytics import (
 )
 from src.database import (
     atualizar_status_pedido,
+    banco_vazio,
     criar_insumo,
     criar_pedido,
     init_db,
     listar_insumos,
     listar_insumos_criticos,
     listar_movimentacoes,
+    listar_pedidos,
 )
-from src.seed import popular_banco_demo
+from src.seed import inicializar_banco_e_seed_se_vazio, popular_banco_demo
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -194,3 +196,131 @@ def test_apptest_quatro_abas_e_disparo_alerta(
     btn_wa.click().run(timeout=25)
     assert not at.exception
     assert any("MODO SIMULAÇÃO" in info.value for info in at.info)
+
+
+def test_auto_seed_popula_banco_novo_e_vazio_e_e_idempotente(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 1) Banco ainda inexistente -> cria schema e popula automaticamente
+    db_novo = tmp_path / "novo.db"
+    assert not db_novo.exists()
+    assert banco_vazio(db_novo) is True
+    _, seeded_novo = inicializar_banco_e_seed_se_vazio(db_novo, auto_seed=True)
+    assert seeded_novo is True
+    assert len(listar_insumos(db_novo)) == 8
+    assert len(listar_pedidos(db_novo)) == 36
+
+    # 2) Segunda execução no mesmo banco não duplica nada
+    _, seeded_rep = inicializar_banco_e_seed_se_vazio(db_novo, auto_seed=True)
+    assert seeded_rep is False
+    assert len(listar_insumos(db_novo)) == 8
+    assert len(listar_pedidos(db_novo)) == 36
+
+    # 3) Banco já criado com tabelas insumos e pedidos vazias -> popula uma vez
+    db_vazio = tmp_path / "vazio.db"
+    init_db(db_vazio)
+    assert banco_vazio(db_vazio) is True
+    _, seeded_vazio = inicializar_banco_e_seed_se_vazio(db_vazio, auto_seed=True)
+    assert seeded_vazio is True
+    assert len(listar_insumos(db_vazio)) == 8
+    assert len(listar_pedidos(db_vazio)) == 36
+
+    # 4) popular_banco_demo sem limpar_antes também é idempotente
+    retorno_dup = popular_banco_demo(db_vazio, limpar_antes=False)
+    assert retorno_dup["seeded"] is False
+    assert len(listar_insumos(db_vazio)) == 8
+    assert len(listar_pedidos(db_vazio)) == 36
+
+    # 5) Banco com apenas 1 insumo do usuário (0 pedidos) NÃO recebe dados demo
+    db_parcial = tmp_path / "parcial.db"
+    init_db(db_parcial)
+    criar_insumo(
+        db_parcial,
+        nome="Insumo Próprio",
+        categoria="Filamento",
+        unidade="g",
+        quantidade_atual=1000.0,
+        estoque_minimo=200.0,
+        custo_unitario=105.0,
+    )
+    assert banco_vazio(db_parcial) is False
+    _, seeded_parcial = inicializar_banco_e_seed_se_vazio(db_parcial, auto_seed=True)
+    assert seeded_parcial is False
+    assert [i["nome"] for i in listar_insumos(db_parcial)] == ["Insumo Próprio"]
+    assert listar_pedidos(db_parcial) == []
+
+    # 6) Reiniciar segunda sessão AppTest preserva dados criados pelo usuário sem duplicar
+    db_sess = tmp_path / "sessoes.db"
+    monkeypatch.setenv("DB_PATH", str(db_sess))
+    monkeypatch.setenv("AUTO_SEED_IF_EMPTY", "true")
+    at1 = AppTest.from_file(str(REPO_ROOT / "app.py")).run(timeout=25)
+    assert not at1.exception
+    assert len(listar_insumos(db_sess)) == 8
+    assert len(listar_pedidos(db_sess)) == 36
+
+    ins_usuario_id = criar_insumo(
+        db_sess,
+        nome="Filamento PETG Usuário",
+        categoria="Filamento",
+        unidade="g",
+        quantidade_atual=900.0,
+        estoque_minimo=200.0,
+        custo_unitario=125.0,
+    )
+    criar_pedido(
+        db_sess,
+        data_pedido="2026-12-22",
+        cliente="Cliente Real Teste",
+        produto="Peça Personalizada",
+        status="Orçamento",
+        insumo_principal_id=ins_usuario_id,
+        consumo_gramas=100.0,
+        custo_producao=45.0,
+        preco_venda=130.0,
+    )
+
+    at2 = AppTest.from_file(str(REPO_ROOT / "app.py")).run(timeout=25)
+    assert not at2.exception
+    assert len(listar_insumos(db_sess)) == 9
+    assert len(listar_pedidos(db_sess)) == 37
+    assert any(i["nome"] == "Filamento PETG Usuário" for i in listar_insumos(db_sess))
+    assert any(p["cliente"] == "Cliente Real Teste" for p in listar_pedidos(db_sess))
+
+
+def test_alertas_whatsapp_padrao_simulacao_sem_chamada_externa(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    db_path = tmp_path / "sim_padrao.db"
+    inicializar_banco_e_seed_se_vazio(db_path, auto_seed=True)
+    monkeypatch.delenv("WHATSAPP_WEBHOOK_URL", raising=False)
+    monkeypatch.delenv("WHATSAPP_API_TOKEN", raising=False)
+    monkeypatch.delenv("WHATSAPP_RECIPIENT", raising=False)
+
+    with patch("src.alerts.requests.post") as mock_post:
+        res = disparar_alertas_whatsapp(db_path)
+
+    assert res["status"] == "simulado"
+    assert not mock_post.called
+
+
+def test_lancadores_windows_existem_e_sao_validos() -> None:
+    bat_path = REPO_ROOT / "Abrir_Gestao_Paula_3D.bat"
+    vbs_path = REPO_ROOT / "Criar_Atalho_Area_de_Trabalho.vbs"
+    assert bat_path.is_file()
+    assert vbs_path.is_file()
+
+    bat_bytes = bat_path.read_bytes()
+    assert not bat_bytes.startswith(b"\xef\xbb\xbf"), ".bat deve ser UTF-8 sem BOM"
+    bat_text = bat_bytes.decode("utf-8")
+    assert "chcp 65001" in bat_text
+    assert 'cd /d "%~dp0"' in bat_text
+    assert "8501" in bat_text
+    assert "--server.headless false" in bat_text
+    assert "Mantenha esta janela aberta enquanto usa o sistema" in bat_text
+
+    vbs_bytes = vbs_path.read_bytes()
+    vbs_text = vbs_bytes.decode("ascii")
+    assert 'SpecialFolders("Desktop")' in vbs_text
+    assert "Abrir_Gestao_Paula_3D.bat" in vbs_text

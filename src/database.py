@@ -81,9 +81,20 @@ CREATE INDEX IF NOT EXISTS idx_mov_pedido ON movimentacoes_estoque(pedido_id);
 """
 
 
+def _ler_segredo_streamlit(chave: str) -> str:
+    """Lê configuração em st.secrets (Streamlit Community Cloud) sem quebrar fora da UI."""
+    try:
+        import streamlit as st
+
+        valor = st.secrets.get(chave, "")
+        return str(valor).strip() if valor is not None else ""
+    except Exception:
+        return ""
+
+
 def get_db_path() -> Path:
-    """Resolve o caminho do banco SQLite via variável de ambiente DB_PATH."""
-    configured = os.getenv("DB_PATH", "").strip()
+    """Resolve o caminho do banco SQLite via DB_PATH (.env / ambiente / st.secrets)."""
+    configured = os.getenv("DB_PATH", "").strip() or _ler_segredo_streamlit("DB_PATH")
     path = Path(configured) if configured else DEFAULT_DB_PATH
     path.parent.mkdir(parents=True, exist_ok=True)
     return path
@@ -132,8 +143,20 @@ def init_db(db_path: Path | None = None) -> Path:
 
 
 def banco_vazio(db_path: Path | None = None) -> bool:
-    """Retorna True se ainda não existem insumos nem pedidos cadastrados."""
-    with conectar(db_path) as conn:
+    """Retorna True se o banco não existir ou se ambas as tabelas insumos e pedidos forem vazias."""
+    target = Path(db_path) if db_path is not None else get_db_path()
+    if not target.is_file() or target.stat().st_size == 0:
+        return True
+    with conectar(target) as conn:
+        tabelas = {
+            str(row[0])
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table' "
+                "AND name IN ('insumos', 'pedidos');"
+            ).fetchall()
+        }
+        if not {"insumos", "pedidos"}.issubset(tabelas):
+            return True
         total_insumos = int(conn.execute("SELECT COUNT(*) FROM insumos;").fetchone()[0])
         total_pedidos = int(conn.execute("SELECT COUNT(*) FROM pedidos;").fetchone()[0])
     return total_insumos == 0 and total_pedidos == 0

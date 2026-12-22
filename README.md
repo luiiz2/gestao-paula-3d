@@ -18,7 +18,9 @@ Pronto para execução local e deploy gratuito no **Streamlit Community Cloud**.
 
 ```text
 gestao-paula-3d/
-├── app.py                   # Interface Streamlit com menu lateral (4 abas) e alertas globais
+├── app.py                              # Interface Streamlit com menu lateral (4 abas) e alertas globais
+├── Abrir_Gestao_Paula_3D.bat           # Abertura fácil com 2 cliques no Windows
+├── Criar_Atalho_Area_de_Trabalho.vbs   # Cria atalho "Gestão Paula 3D" na Área de Trabalho
 ├── src/
 │   ├── __init__.py
 │   ├── database.py          # Conexão SQLite, esquema relacional, CRUD e baixa atômica
@@ -81,7 +83,20 @@ flowchart LR
    disparo simulado/real do WhatsApp.
 4. **Relatórios** com a pré-visualização mensal e os botões de exportação `.xlsx` / `.csv`.
 
-## Instalação Local
+## Como abrir rápido (Windows — 2 cliques)
+
+Não é necessário abrir o PowerShell ou digitar comandos:
+
+1. **(Opcional, uma única vez)** Dê **2 cliques** em `Criar_Atalho_Area_de_Trabalho.vbs` para
+   criar o atalho **"Gestão Paula 3D"** diretamente na sua Área de Trabalho.
+2. Dê **2 cliques** em `Abrir_Gestao_Paula_3D.bat` (ou no atalho da Área de Trabalho):
+   - Na primeira execução, se a pasta `.venv` ainda não existir, o script cria o ambiente virtual
+     e instala automaticamente as dependências do `requirements.txt`.
+   - Se o sistema já estiver rodando na porta `8501`, ele apenas reabre `http://localhost:8501`
+     no navegador padrão sem gerar erro.
+   - Mantenha a janela aberta enquanto utiliza o sistema e feche-a quando quiser encerrar.
+
+## Instalação Local (linha de comando)
 
 ```bash
 # 1. Clonar o repositório e entrar na pasta
@@ -149,6 +164,14 @@ pytest -v
    WHATSAPP_RECIPIENT = "5511999999999"
    ```
 5. Clique em **Deploy**. O banco SQLite será criado e populado automaticamente na inicialização.
+
+> **Auto-seed idempotente e modo simulação:** quando `AUTO_SEED_IF_EMPTY=true` (padrão), o app
+> verifica automaticamente na inicialização se o arquivo `.db` ainda não existe ou se as tabelas
+> `insumos` e `pedidos` estão vazias — e popula os 2 meses de demonstração uma única vez.
+> Recarregar a página ou reiniciar o servidor com dados já existentes **não duplica nem apaga
+> registros**. Quando `WHATSAPP_WEBHOOK_URL` não está configurada no `.env` nem nos Secrets do
+> Streamlit Cloud, os alertas funcionam automaticamente em **modo simulação** (com log completo e
+> sem enviar mensagens reais).
 
 > **Nota sobre persistência no Cloud:** o sistema de arquivos do Streamlit Community Cloud é
 > efêmero entre reinícios; para operação real contínua, utilize execução local com backup ou
