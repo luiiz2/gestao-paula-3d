@@ -1,0 +1,155 @@
+// =============================================================================
+// Paula 3D Gestão — Medidas DAX (V2 — Modelo Estrela)
+// Regras:
+//   * Não relacionar tabelas fato entre si; dimensões filtram fatos.
+//   * Não somar margem/contribuição estimada ao fluxo de caixa.
+//   * Datas-base explícitas via relacionamento ativo ou USERELATIONSHIP.
+// =============================================================================
+
+// --- 1. Regime de Pedidos Confirmados (data-base ativa: confirmed_date_key) ---
+
+Valor Contratado (BRL) =
+CALCULATE (
+    SUM ( FatoPedidoItem[line_total_brl] ),
+    FatoPedidoItem[is_confirmed_effective] = 1
+)
+
+Custo Base Estimado (BRL) =
+CALCULATE (
+    SUM ( FatoPedidoItem[cost_base_brl] ),
+    FatoPedidoItem[is_confirmed_effective] = 1
+)
+
+Taxas Variáveis Estimadas (BRL) =
+CALCULATE (
+    SUM ( FatoPedidoItem[estimated_fee_brl] ),
+    FatoPedidoItem[is_confirmed_effective] = 1
+)
+
+Contribuição Estimada (BRL) =
+CALCULATE (
+    SUM ( FatoPedidoItem[estimated_contribution_brl] ),
+    FatoPedidoItem[is_confirmed_effective] = 1
+)
+
+Margem Estimada % =
+DIVIDE (
+    [Contribuição Estimada (BRL)],
+    [Valor Contratado (BRL)]
+)
+
+Pedidos Confirmados (Efetivos) =
+CALCULATE (
+    SUM ( FatoPedidoItem[is_first_item_of_order] ),
+    FatoPedidoItem[is_confirmed_effective] = 1
+)
+
+// --- 2. Funil e Conversão de Orçamentos (data-base: ordered_date_key) ---
+
+Orçamentos Criados (por Data do Orçamento) =
+CALCULATE (
+    SUM ( FatoPedidoItem[is_first_item_of_order] ),
+    USERELATIONSHIP ( DimData[date_key], FatoPedidoItem[ordered_date_key] )
+)
+
+Pedidos Já Confirmados (por Data do Orçamento) =
+CALCULATE (
+    SUM ( FatoPedidoItem[is_first_item_of_order] ),
+    FatoPedidoItem[was_confirmed] = 1,
+    USERELATIONSHIP ( DimData[date_key], FatoPedidoItem[ordered_date_key] )
+)
+
+Taxa de Conversão de Orçamentos % =
+DIVIDE (
+    [Pedidos Já Confirmados (por Data do Orçamento)],
+    [Orçamentos Criados (por Data do Orçamento)]
+)
+
+Taxa de Conversão Efetiva % =
+DIVIDE (
+    CALCULATE (
+        SUM ( FatoPedidoItem[is_first_item_of_order] ),
+        FatoPedidoItem[is_confirmed_effective] = 1,
+        USERELATIONSHIP ( DimData[date_key], FatoPedidoItem[ordered_date_key] )
+    ),
+    [Orçamentos Criados (por Data do Orçamento)]
+)
+
+// --- 3. Fluxo de Caixa (data-base: occurred_date_key / paid_date_key) ---
+
+Recebimentos Brutos (BRL) =
+CALCULATE (
+    SUM ( FatoPagamento[amount_cents] ) / 100.0,
+    FatoPagamento[kind] = "receipt"
+)
+
+Estornos (BRL) =
+CALCULATE (
+    SUM ( FatoPagamento[amount_cents] ) / 100.0,
+    FatoPagamento[kind] = "refund"
+)
+
+Recebimentos Líquidos (BRL) =
+SUM ( FatoPagamento[signed_amount_brl] )
+
+Despesas Pagas (BRL) =
+SUM ( FatoDespesa[amount_brl] )
+
+Fluxo de Caixa (BRL) =
+[Recebimentos Líquidos (BRL)] - [Despesas Pagas (BRL)]
+
+// --- 4. Pendências Financeiras (situação acumulada) ---
+
+Saldo a Receber (BRL) =
+SUMX (
+    VALUES ( FatoPedidoItem[order_id] ),
+    VAR OrderStage =
+        CALCULATE ( MAX ( FatoPedidoItem[current_stage] ) )
+    VAR OrderTotal =
+        CALCULATE (
+            SUM ( FatoPedidoItem[line_total_brl] ),
+            ALL ( DimData )
+        )
+    VAR OrderNetReceived =
+        CALCULATE (
+            SUM ( FatoPagamento[signed_amount_brl] ),
+            ALL ( DimData )
+        )
+    RETURN
+        IF (
+            OrderStage IN { "orcamento", "cancelado" },
+            0,
+            MAX ( 0, OrderTotal - OrderNetReceived )
+        )
+)
+
+Valor Retido em Cancelados (BRL) =
+SUMX (
+    FILTER (
+        VALUES ( FatoPagamento[order_id] ),
+        CALCULATE ( MAX ( FatoPagamento[order_stage] ) ) = "cancelado"
+    ),
+    VAR NetRetained =
+        CALCULATE (
+            SUM ( FatoPagamento[signed_amount_brl] ),
+            ALL ( DimData )
+        )
+    RETURN
+        MAX ( 0, NetRetained )
+)
+
+// --- 5. Estoque Físico (unidade própria de cada material) ---
+
+Saldo de Estoque (Unidade) =
+SUM ( FatoEstoque[signed_qty_unit] )
+
+Insumos Abaixo do Mínimo =
+COUNTROWS (
+    FILTER (
+        DimMaterial,
+        DimMaterial[active] = 1
+            && DimMaterial[min_qty_unit] > 0
+            && CALCULATE ( SUM ( FatoEstoque[signed_qty_unit] ), ALL ( DimData ) )
+                <= DimMaterial[min_qty_unit]
+    )
+)

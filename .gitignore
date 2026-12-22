@@ -1,0 +1,35 @@
+# Ambiente virtual Python
+.venv/
+venv/
+env/
+
+# Python caches e artefatos
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Dados operacionais, backups e exportações privadas (nunca publicar)
+data/
+backups/
+exports/
+demo_data/
+logs/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.xlsx
+!sample_data/bi_synthetic/
+!sample_data/bi_synthetic/*.xlsx
+
+# Ambiente e sistema operacional
+.env
+.env.*
+.DS_Store
+Thumbs.db

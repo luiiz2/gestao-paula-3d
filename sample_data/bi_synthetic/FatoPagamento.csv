@@ -1,0 +1,6 @@
+payment_id,order_id,customer_key,occurred_date_key,order_stage,kind,kind_label_pt,method,amount_cents,signed_amount_cents,signed_amount_brl
+1,1,CLI-0001,20261202,entregue,receipt,Recebimento,Pix,4000,4000,40.0
+2,1,CLI-0001,20261207,entregue,receipt,Recebimento,Pix,6000,6000,60.0
+3,2,CLI-0002,20261206,impressao,receipt,Recebimento,Dinheiro,2000,2000,20.0
+4,4,CLI-0001,20261211,cancelado,receipt,Recebimento,Pix,3000,3000,30.0
+5,4,CLI-0001,20261214,cancelado,refund,Estorno,Pix,1000,-1000,-10.0

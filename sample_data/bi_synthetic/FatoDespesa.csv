@@ -1,0 +1,5 @@
+expense_id,order_id,paid_date_key,category,description,amount_cents,amount_brl
+1,,20261201,Compra de material,Rolo 1kg PLA Branco (Demo),10000,100.0
+2,,20261202,Compra de material,Tinta acrílica 200ml (Demo),3600,36.0
+3,,20261203,Compra de material,20 caixas kraft P (Demo),7000,70.0
+4,,20261210,Energia,Rateio conta de luz (Demo),2500,25.0

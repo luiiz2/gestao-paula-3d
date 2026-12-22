@@ -1,0 +1,5 @@
+material_key,name,category,unit,min_qty_milli,min_qty_unit,reference_unit_cost_cents,reference_unit_cost_brl,active
+1,PLA Branco (Demo),Filamento,g,200000,200.0,10000,100.0,1
+2,PLA Preto (Demo),Filamento,g,300000,300.0,11000,110.0,1
+3,Tinta Acrílica Fosca (Demo),Tinta,ml,50000,50.0,18000,180.0,1
+4,Caixa Kraft P (Demo),Embalagem,un,5000,5.0,350,3.5,1
