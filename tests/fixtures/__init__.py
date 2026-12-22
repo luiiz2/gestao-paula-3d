@@ -1,1 +1,0 @@
-"""Pacote de fixtures sintéticas."""

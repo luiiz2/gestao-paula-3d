@@ -1,8 +1,8 @@
 [project]
-name = "paula3d-gestao"
-version = "0.1.0"
-description = "Sistema local de gestão operacional para a Paula Personalizados 3D"
-requires-python = ">=3.12"
+name = "gestao-paula-3d"
+version = "1.0.0"
+description = "Sistema web enxuto de BI e gestão para operação de impressão 3D sob encomenda"
+requires-python = ">=3.10"
 readme = "README.md"
 
 [tool.pytest.ini_options]
