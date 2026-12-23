@@ -317,6 +317,10 @@ def test_lancadores_windows_existem_e_sao_validos() -> None:
     assert "chcp 65001" in bat_text
     assert 'cd /d "%~dp0"' in bat_text
     assert "8501" in bat_text
+    assert "8502" in bat_text
+    assert "Gestao_Paula_3D_Main" in bat_text
+    assert "git worktree add" in bat_text
+    assert "export_bi_dataset.py" in bat_text
     assert "--server.headless false" in bat_text
     assert "Mantenha esta janela aberta enquanto usa o sistema" in bat_text
 

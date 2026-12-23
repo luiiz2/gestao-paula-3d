@@ -87,14 +87,17 @@ flowchart LR
 
 Não é necessário abrir o PowerShell ou digitar comandos:
 
-1. **(Opcional, uma única vez)** Dê **2 cliques** em `Criar_Atalho_Area_de_Trabalho.vbs` para
-   criar o atalho **"Gestão Paula 3D"** diretamente na sua Área de Trabalho.
-2. Dê **2 cliques** em `Abrir_Gestao_Paula_3D.bat` (ou no atalho da Área de Trabalho):
-   - Na primeira execução, se a pasta `.venv` ainda não existir, o script cria o ambiente virtual
-     e instala automaticamente as dependências do `requirements.txt`.
-   - Se o sistema já estiver rodando na porta `8501`, ele apenas reabre `http://localhost:8501`
-     no navegador padrão sem gerar erro.
-   - Mantenha a janela aberta enquanto utiliza o sistema e feche-a quando quiser encerrar.
+1. Dê **2 cliques** no atalho **"Gestão Paula 3D"** na sua Área de Trabalho (ou diretamente em
+   `Abrir_Gestao_Paula_3D.bat`). Se precisar recriar o atalho em outro PC, use
+   `Criar_Atalho_Area_de_Trabalho.vbs`.
+2. Escolha a opção desejada no menu:
+   - **`[1]`** Versão Enxuta (Cloud) — porta `8501`
+   - **`[2]`** Versão Completa (`main` — 8 páginas) — porta `8502`
+   - **`[3]`** As duas ao mesmo tempo (`8501` e `8502` em janelas separadas)
+   - **`[4]`** Gerar/Atualizar tabelas do Power BI (ETL da `main`) e abrir a pasta de saída
+   - **`[0]`** Sair
+3. Se uma porta já estiver rodando, o menu apenas reabre `http://localhost:PORTA` no navegador.
+   Se o worktree `..\Gestao_Paula_3D_Main` não existir, ele é recriado automaticamente.
 
 ## Instalação Local (linha de comando)
 
