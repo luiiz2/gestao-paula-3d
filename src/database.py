@@ -14,7 +14,8 @@ from dotenv import load_dotenv
 # Carrega variáveis locais do arquivo .env (não sobrescreve variáveis já definidas no ambiente)
 load_dotenv(override=False)
 
-DEFAULT_DB_PATH = Path("data") / "gestao_paula3d.db"
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_DB_PATH = PROJECT_ROOT / "data" / "gestao_paula3d.db"
 
 STATUS_PEDIDOS: tuple[str, ...] = (
     "Orçamento",
@@ -95,7 +96,11 @@ def _ler_segredo_streamlit(chave: str) -> str:
 def get_db_path() -> Path:
     """Resolve o caminho do banco SQLite via DB_PATH (.env / ambiente / st.secrets)."""
     configured = os.getenv("DB_PATH", "").strip() or _ler_segredo_streamlit("DB_PATH")
-    path = Path(configured) if configured else DEFAULT_DB_PATH
+    if configured:
+        candidate = Path(configured).expanduser()
+        path = candidate if candidate.is_absolute() else PROJECT_ROOT / candidate
+    else:
+        path = DEFAULT_DB_PATH
     path.parent.mkdir(parents=True, exist_ok=True)
     return path
 

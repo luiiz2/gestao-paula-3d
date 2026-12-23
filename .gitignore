@@ -16,6 +16,9 @@ __pycache__/
 !.env.example
 
 # Banco SQLite local (gerado em tempo de execução / seed.py)
+*.db
+*.db-wal
+*.db-shm
 data/*.db
 data/*.db-wal
 data/*.db-shm
