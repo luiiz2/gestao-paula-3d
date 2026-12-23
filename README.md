@@ -4,6 +4,27 @@ Aplicação local em Python (monólito modular) para gestão de encomendas, prec
 produção, estoque de materiais, fluxo de caixa, exportação Excel e camada analítica
 **Modelo Estrela V2 (Power BI Desktop)** para a **Paula Personalizados 3D**.
 
+[🔗 Acessar Demo Interativa Online](COLAR_LINK_STREAMLIT_AQUI)
+
+## Branches deste repositório
+
+- **`main` (esta branch):** arquitetura completa de Dados/BI (ETL Modelo Estrela para Power BI,
+  medidas DAX, CI em Ubuntu/Windows, documentação via RFCs e **65 testes automatizados**).
+- **[`versao-enxuta-cloud`](../../tree/versao-enxuta-cloud):** aplicação web publicada em nuvem
+  para demonstração interativa (Streamlit, Plotly, SQLite, auto-seed idempotente, simulação de
+  alertas WhatsApp e atalho de 2 cliques no Windows).
+
+### Arquivos do ETL (`main`) para importar no Power BI Desktop
+
+Na base sintética pronta (`sample_data/bi_synthetic/`), importe no Power BI Desktop os **7 CSVs**
+abaixo **ou** o arquivo consolidado `sample_data/bi_synthetic/paula3d_modelo_estrela_portfolio.xlsx`:
+
+- **Dimensões:** `DimData.csv`, `DimMaterial.csv`, `DimProduto.csv` (e `DimCliente.csv` apenas ao
+  exportar com `--mode private`)
+- **Fatos:** `FatoPedidoItem.csv`, `FatoPagamento.csv`, `FatoDespesa.csv`, `FatoEstoque.csv`
+- **Apoio à modelagem:** [bi/power_query.m](bi/power_query.m), [bi/measures.dax](bi/measures.dax)
+  e [bi/POWER_BI_MODEL.md](bi/POWER_BI_MODEL.md)
+
 > **Status:** V1 completa + ETL/Modelo Estrela V2 implementados, testados e versionados
 > localmente (65 testes automatizados, Ruff limpo, screenshots sintéticos e CI configurada).
 > Restam apenas etapas presenciais fora do código: piloto operacional com dados reais privados
