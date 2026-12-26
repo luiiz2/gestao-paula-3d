@@ -418,7 +418,7 @@ def _render_dashboard(db_path: Path) -> None:
                 "para visualizar os gráficos e indicadores.</p>",
                 unsafe_allow_html=True,
             )
-            e1, e2, _ = st.columns([1.6, 1.4, 2.0])
+            e1, e2, _ = st.columns([2.2, 1.4, 1.4])
             if e1.button(
                 "Carregar dados de demonstração",
                 type="primary",
@@ -570,7 +570,12 @@ def _render_dashboard(db_path: Path) -> None:
             ),
             paper_bgcolor="#FFFFFF",
             plot_bgcolor="#FFFFFF",
-            xaxis=dict(showgrid=False, linecolor="#E5E7EB", tickfont=dict(color="#4B5563")),
+            xaxis=dict(
+                type="category",
+                showgrid=False,
+                linecolor="#E5E7EB",
+                tickfont=dict(color="#4B5563"),
+            ),
             yaxis=dict(gridcolor="#E5E7EB", tickfont=dict(color="#4B5563")),
             font=dict(family="Segoe UI, Arial, sans-serif", color="#111827"),
         )

@@ -72,31 +72,42 @@ flowchart LR
 4. **Relatórios:** pré-visualização filtrada e download em memória de **Excel (`.xlsx`)**
    estilizado (4 abas) e **CSV** (base de pedidos e resumo financeiro mensal).
 
-## Prints Sugeridos para o Portfólio
+## Capturas de Tela
 
-1. **Dashboard de BI** exibindo o banner vermelho de alerta no topo, os 5 KPIs e os 3 gráficos
-   Plotly lado a lado.
-2. **Gestão de Pedidos** com o cálculo automático ao vivo de custo/margem e a tabela interativa
-   mostrando pedidos com `Baixa feita?` marcada.
-3. **Estoque e Alertas** destacando itens em vermelho/amarelo e o painel expandido com o log do
-   disparo simulado/real do WhatsApp.
-4. **Relatórios** com a pré-visualização mensal e os botões de exportação `.xlsx` / `.csv`.
+### Visão Geral — estado inicial limpo (sem dados fictícios)
+![Visão Geral zerada com botão para carregar demonstração](docs/images/01_visao_geral_inicial.png)
+
+### Visão Geral — KPIs e próximas entregas (dados de demonstração)
+![Visão Geral com indicadores, alerta de estoque e entregas](docs/images/02_visao_geral_graficos.png)
+
+### Visão Geral — gráficos executivos
+![Gráficos de faturamento, distribuição por status e produtos mais lucrativos](docs/images/02b_graficos_bi.png)
+
+### Pedidos — cadastro com cálculo automático e avanço rápido de status
+![Tela de Pedidos com cards de status](docs/images/03_pedidos.png)
+
+### Estoque e Alertas — barras de saldo e controle de mínimo
+![Tela de Estoque e Alertas com barras de saldo](docs/images/04_estoque_alertas.png)
+
+### Relatórios — exportação em Excel (.xlsx) e CSV
+![Tela de Relatórios e exportação](docs/images/05_relatorios.png)
 
 ## Como abrir rápido (Windows — 2 cliques)
 
 Não é necessário abrir o PowerShell ou digitar comandos:
 
-1. Dê **2 cliques** no atalho **"Gestão Paula 3D"** na sua Área de Trabalho (ou diretamente em
-   `Abrir_Gestao_Paula_3D.bat`). Se precisar recriar o atalho em outro PC, use
+1. **Atalho na Área de Trabalho ("Gestão Paula 3D"):** abre **direto** a versão simples
+   (`--run-enxuta`, porta `8501`) no navegador, sem exibir menu. Se o sistema já estiver rodando,
+   apenas reabre a aba no navegador. Para recriar o atalho em outro computador, dê 2 cliques em
    `Criar_Atalho_Area_de_Trabalho.vbs`.
-2. Escolha a opção desejada no menu:
-   - **`[1]`** Versão Enxuta (Cloud) — porta `8501`
+2. **Menu avançado (`Abrir_Gestao_Paula_3D.bat`):** ao abrir o `.bat` diretamente, você escolhe:
+   - **`[1]`** Versão Simples (Cloud) — porta `8501`
    - **`[2]`** Versão Completa (`main` — 8 páginas) — porta `8502`
    - **`[3]`** As duas ao mesmo tempo (`8501` e `8502` em janelas separadas)
    - **`[4]`** Gerar/Atualizar tabelas do Power BI (ETL da `main`) e abrir a pasta de saída
    - **`[0]`** Sair
-3. Se uma porta já estiver rodando, o menu apenas reabre `http://localhost:PORTA` no navegador.
-   Se o worktree `..\Gestao_Paula_3D_Main` não existir, ele é recriado automaticamente.
+3. Se o worktree `..\Gestao_Paula_3D_Main` não existir ao usar as opções `[2]`, `[3]` ou `[4]`,
+   ele é recriado automaticamente.
 
 ## Instalação Local (linha de comando)
 
@@ -167,14 +178,19 @@ pytest -v
    ```
 5. Clique em **Deploy**. O banco SQLite será criado e populado automaticamente na inicialização.
 
-> **Auto-seed idempotente e modo simulação:** quando `AUTO_SEED_IF_EMPTY=true` (padrão), o app
-> verifica automaticamente na inicialização se o arquivo `.db` ainda não existe ou se as tabelas
-> `insumos` e `pedidos` estão vazias — e popula os 2 meses de demonstração uma única vez.
-> Recarregar a página ou reiniciar o servidor com dados já existentes **não duplica nem apaga
-> registros**. Quando `WHATSAPP_WEBHOOK_URL` não está configurada no `.env` nem nos Secrets do
-> Streamlit Cloud, os alertas funcionam automaticamente em **modo simulação** (com log completo e
-> sem enviar mensagens reais).
+> **Início zerado, demonstração sob demanda e modo simulação:** por padrão
+> (`AUTO_SEED_IF_EMPTY=false`), o sistema inicia **limpo**, sem dados fictícios, exibindo o botão
+> **Carregar dados de demonstração** na **Visão Geral** (e no menu lateral, onde também há **Limpar
+> base (zerar dados)**). Se desejar carga automática de 2 meses de exemplo ao subir no Streamlit
+> Community Cloud, defina `AUTO_SEED_IF_EMPTY = "true"` nos *Secrets* — a rotina é idempotente e
+> não duplica nem apaga dados existentes. Quando `WHATSAPP_WEBHOOK_URL` não está configurada no
+> `.env` nem nos *Secrets*, os alertas rodam em **modo simulação** (com log completo e sem enviar
+> mensagens reais).
 
 > **Nota sobre persistência no Cloud:** o sistema de arquivos do Streamlit Community Cloud é
 > efêmero entre reinícios; para operação real contínua, utilize execução local com backup ou
 > banco externo (ex.: PostgreSQL/Supabase).
+
+## Licença
+
+Distribuído sob a licença [MIT](LICENSE).
