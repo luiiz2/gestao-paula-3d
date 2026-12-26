@@ -222,6 +222,32 @@ def test_apptest_atalhos_rapidos_navegacao(
     assert at.radio(key="nav_aba").value == "Estoque e Alertas"
 
 
+def test_app_inicia_zerado_e_botao_carrega_e_limpa_demo(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    db_file = tmp_path / "zerado.db"
+    monkeypatch.setenv("DB_PATH", str(db_file))
+    monkeypatch.delenv("AUTO_SEED_IF_EMPTY", raising=False)
+
+    at = AppTest.from_file(str(REPO_ROOT / "app.py")).run(timeout=25)
+    assert not at.exception
+    assert listar_insumos(db_file) == []
+    assert listar_pedidos(db_file) == []
+
+    # Clica no botão para carregar dados de demonstração
+    at.button(key="home_btn_demo").click().run(timeout=25)
+    assert not at.exception
+    assert len(listar_insumos(db_file)) == 8
+    assert len(listar_pedidos(db_file)) == 36
+
+    # Limpa a base novamente pela barra lateral
+    at.button(key="btn_clear_demo").click().run(timeout=25)
+    assert not at.exception
+    assert listar_insumos(db_file) == []
+    assert listar_pedidos(db_file) == []
+
+
 def test_auto_seed_popula_banco_novo_e_vazio_e_e_idempotente(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

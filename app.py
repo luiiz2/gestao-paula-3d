@@ -29,9 +29,11 @@ from src.database import (
     UNIDADES_INSUMO,
     atualizar_parametros_insumo,
     atualizar_status_pedido,
+    banco_vazio,
     criar_insumo,
     criar_pedido,
     get_db_path,
+    limpar_dados,
     listar_insumos,
     listar_insumos_criticos,
     registrar_movimentacao_insumo,
@@ -326,10 +328,10 @@ def _auto_seed_habilitado() -> bool:
     valor = os.getenv("AUTO_SEED_IF_EMPTY", "").strip()
     if not valor:
         try:
-            bruto = st.secrets.get("AUTO_SEED_IF_EMPTY", "true")
-            valor = str(bruto).strip() if bruto is not None else "true"
+            bruto = st.secrets.get("AUTO_SEED_IF_EMPTY", "false")
+            valor = str(bruto).strip() if bruto is not None else "false"
         except Exception:
-            valor = "true"
+            valor = "false"
     return valor.lower() in {"1", "true", "yes", "sim"}
 
 
@@ -404,7 +406,35 @@ def _render_dashboard(db_path: Path) -> None:
         if col_go.button("Repor estoque", width="stretch", key="home_repor_agora"):
             _ir_para_aba(ABAS[2])
 
-    df_pedidos, _, _ = carregar_dataframes(db_path)
+    df_pedidos, df_insumos, _ = carregar_dataframes(db_path)
+
+    if df_pedidos.empty and df_insumos.empty:
+        st.markdown("<div style='height:12px'></div>", unsafe_allow_html=True)
+        with st.container(border=True):
+            st.markdown(
+                '<p class="p3d-title" style="font-size:1.1rem;">Nenhum dado cadastrado</p>'
+                '<p class="p3d-subtitle" style="margin-bottom:14px;">'
+                "Cadastre seus insumos e pedidos reais ou carregue dados de demonstração "
+                "para visualizar os gráficos e indicadores.</p>",
+                unsafe_allow_html=True,
+            )
+            e1, e2, _ = st.columns([1.6, 1.4, 2.0])
+            if e1.button(
+                "Carregar dados de demonstração",
+                type="primary",
+                width="stretch",
+                key="home_btn_demo",
+            ):
+                popular_banco_demo(db_path, limpar_antes=False)
+                _flash_set("Dados de demonstração carregados (8 insumos e 36 pedidos).")
+                st.rerun()
+            if e2.button(
+                "Cadastrar insumo",
+                width="stretch",
+                key="home_btn_cad_ins",
+            ):
+                _ir_para_aba(ABAS[2])
+        return
 
     st.markdown("<div style='height:6px'></div>", unsafe_allow_html=True)
     with st.expander("Filtros de período e status", expanded=False):
@@ -1339,11 +1369,35 @@ def main() -> None:
             )
         st.markdown("<div style='height:8px'></div>", unsafe_allow_html=True)
         with st.expander("Dados de demonstração", expanded=False):
-            st.caption("Substitui a base atual pelos dados fictícios de 2 meses.")
-            if st.button("Restaurar base demo", key="btn_reset_demo"):
-                popular_banco_demo(db_path, limpar_antes=True)
-                _flash_set("Base de demonstração restaurada.")
-                st.rerun()
+            if banco_vazio(db_path):
+                st.caption("Carrega 8 insumos e 36 pedidos fictícios para teste dos gráficos.")
+                if st.button(
+                    "Carregar dados de demonstração",
+                    type="primary",
+                    width="stretch",
+                    key="btn_load_demo",
+                ):
+                    popular_banco_demo(db_path, limpar_antes=False)
+                    _flash_set("Dados de demonstração carregados.")
+                    st.rerun()
+            else:
+                st.caption("Gerencie ou remova os registros de demonstração.")
+                if st.button(
+                    "Limpar base (zerar dados)",
+                    width="stretch",
+                    key="btn_clear_demo",
+                ):
+                    limpar_dados(db_path)
+                    _flash_set("Base limpa. Nenhum registro cadastrado.")
+                    st.rerun()
+                if st.button(
+                    "Recarregar dados de demonstração",
+                    width="stretch",
+                    key="btn_reset_demo",
+                ):
+                    popular_banco_demo(db_path, limpar_antes=True)
+                    _flash_set("Base de demonstração recarregada.")
+                    st.rerun()
 
     _flash_show()
 

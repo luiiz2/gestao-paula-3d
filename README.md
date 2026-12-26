@@ -147,7 +147,7 @@ pytest -v
 | Variável | Padrão | Descrição |
 |---|---|---|
 | `DB_PATH` | `data/gestao_paula3d.db` | Caminho do arquivo SQLite local |
-| `AUTO_SEED_IF_EMPTY` | `true` | Popula automaticamente os 2 meses demo se o banco iniciar vazio (útil no Cloud) |
+| `AUTO_SEED_IF_EMPTY` | `false` | Se `true`, popula automaticamente os 2 meses demo se o banco iniciar vazio. Com `false`, inicia zerado com botão para carregar demonstração |
 | `WHATSAPP_WEBHOOK_URL` | *(vazio)* | URL do webhook/API (Evolution API, Z-API, Make, n8n). **Vazio = modo simulação com log** |
 | `WHATSAPP_API_TOKEN` | *(vazio)* | Token Bearer opcional enviado no cabeçalho `Authorization` |
 | `WHATSAPP_RECIPIENT` | `5511999999999` | Número destino enviado no payload JSON |
