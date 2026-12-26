@@ -198,6 +198,30 @@ def test_apptest_quatro_abas_e_disparo_alerta(
     assert any("MODO SIMULAÇÃO" in info.value for info in at.info)
 
 
+def test_apptest_atalhos_rapidos_navegacao(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    db_file = tmp_path / "app_atalhos.db"
+    monkeypatch.setenv("DB_PATH", str(db_file))
+    monkeypatch.setenv("AUTO_SEED_IF_EMPTY", "true")
+    monkeypatch.setenv("WHATSAPP_WEBHOOK_URL", "")
+
+    at = AppTest.from_file(str(REPO_ROOT / "app.py")).run(timeout=25)
+    assert not at.exception
+
+    # Botão rápido "Novo Pedido" navega direto para Gestão de Pedidos
+    at.button(key="home_novo_ped").click().run(timeout=25)
+    assert not at.exception
+    assert at.radio(key="nav_aba").value == "📦 Gestão de Pedidos"
+
+    # Botão rápido "Volta para Dashboard" -> "Repor Estoque"
+    at.radio(key="nav_aba").set_value("📊 Dashboard de BI").run(timeout=25)
+    at.button(key="home_ir_estoque").click().run(timeout=25)
+    assert not at.exception
+    assert at.radio(key="nav_aba").value == "🧪 Estoque e Alertas"
+
+
 def test_auto_seed_popula_banco_novo_e_vazio_e_e_idempotente(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

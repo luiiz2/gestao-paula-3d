@@ -79,10 +79,18 @@ timeout /t 2 /nobreak >nul
 goto MENU
 
 :RUN_ENXUTA
-title Gestão Paula 3D - Enxuta (8501)
+title Gestão Paula 3D - Versão Simples (8501)
 cd /d "%ROOT_DIR%"
+call :ENSURE_VENV
+if errorlevel 1 exit /b 1
+"%VENV_PY%" -c "import socket, sys; s = socket.socket(); s.settimeout(0.5); r = s.connect_ex(('127.0.0.1', 8501)); s.close(); sys.exit(0 if r == 0 else 1)" >nul 2>&1
+if not errorlevel 1 (
+    echo [INFO] O sistema já está aberto! Abrindo no navegador...
+    start "" "http://localhost:8501"
+    exit /b 0
+)
 echo =================================================================
-echo   Gestão Paula 3D — Versão Enxuta (Cloud)
+echo   Gestão Paula 3D — Versão Simples (Cloud)
 echo =================================================================
 echo Gestão Paula 3D em execução! Mantenha esta janela aberta enquanto usa o sistema e feche-a para encerrar.
 echo Endereço local: http://localhost:8501
@@ -90,7 +98,7 @@ echo.
 "%VENV_ST%" run app.py --server.port 8501 --server.headless false
 if errorlevel 1 (
     echo.
-    echo [ERRO] Não foi possível iniciar a Versão Enxuta.
+    echo [ERRO] Não foi possível iniciar o Gestão Paula 3D.
     pause
     exit /b 1
 )

@@ -19,8 +19,9 @@ shortcutPath = fso.BuildPath(desktopDir, "Gest" & ChrW(227) & "o Paula 3D.lnk")
 
 Set shortcut = shell.CreateShortcut(shortcutPath)
 shortcut.TargetPath = batPath
+shortcut.Arguments = "--run-enxuta"
 shortcut.WorkingDirectory = projectDir
-shortcut.Description = "Abrir o sistema Gest" & ChrW(227) & "o Paula 3D"
+shortcut.Description = "Abrir Gest" & ChrW(227) & "o Paula 3D direto na vers" & ChrW(227) & "o simples"
 shortcut.IconLocation = "%SystemRoot%\System32\SHELL32.dll, 13"
 shortcut.WindowStyle = 1
 shortcut.Save
