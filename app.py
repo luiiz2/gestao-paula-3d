@@ -1,9 +1,10 @@
-"""Aplicação Streamlit — Gestão Paula 3D (simples, visual e intuitiva)."""
+"""Aplicação web Gestão Paula 3D — console de operações, pedidos, estoque e relatórios."""
 
 from __future__ import annotations
 
 import os
 from datetime import date, timedelta
+from html import escape
 from pathlib import Path
 
 import pandas as pd
@@ -40,10 +41,10 @@ from src.seed import inicializar_banco_e_seed_se_vazio, popular_banco_demo
 load_dotenv(override=False)
 
 ABAS: tuple[str, ...] = (
-    "📊 Dashboard de BI",
-    "📦 Gestão de Pedidos",
-    "🧪 Estoque e Alertas",
-    "📑 Relatórios",
+    "Visão Geral",
+    "Pedidos",
+    "Estoque e Alertas",
+    "Relatórios",
 )
 
 PROXIMO_STATUS: dict[str, str] = {
@@ -54,90 +55,209 @@ PROXIMO_STATUS: dict[str, str] = {
 }
 
 ROTULO_PROXIMO_STATUS: dict[str, str] = {
-    "Fila de Impressão": "➡️ Imprimir",
-    "Pintura/Acabamento": "🎨 Pintura",
-    "Pronto": "📦 Pronto",
-    "Entregue": "✅ Entregue",
+    "Fila de Impressão": "Iniciar impressão",
+    "Pintura/Acabamento": "Enviar p/ pintura",
+    "Pronto": "Marcar pronto",
+    "Entregue": "Confirmar entrega",
 }
 
-ICONE_STATUS: dict[str, str] = {
-    "Orçamento": "📝",
-    "Fila de Impressão": "🖨️",
-    "Pintura/Acabamento": "🎨",
-    "Pronto": "📦",
-    "Entregue": "✅",
+ESTILO_TAG_STATUS: dict[str, tuple[str, str, str]] = {
+    "Orçamento": ("#F3F4F6", "#D1D5DB", "#374151"),
+    "Fila de Impressão": ("#EFF6FF", "#BFDBFE", "#1E40AF"),
+    "Pintura/Acabamento": ("#FFFBEB", "#FDE68A", "#92400E"),
+    "Pronto": ("#ECFDF5", "#A7F3D0", "#065F46"),
+    "Entregue": ("#F9FAFB", "#E5E7EB", "#4B5563"),
 }
 
-COR_BADGE_STATUS: dict[str, tuple[str, str]] = {
-    "Orçamento": ("#EEF2FF", "#3730A3"),
-    "Fila de Impressão": ("#E0F2FE", "#075985"),
-    "Pintura/Acabamento": ("#FEF3C7", "#92400E"),
-    "Pronto": ("#DCFCE7", "#166534"),
-    "Entregue": ("#F1F5F9", "#334155"),
+ESTILO_TAG_ESTOQUE: dict[str, tuple[str, str, str, str]] = {
+    "Crítico": ("#FEF2F2", "#FECACA", "#991B1B", "#B42318"),
+    "Atenção": ("#FFFBEB", "#FDE68A", "#92400E", "#B54708"),
+    "OK": ("#ECFDF5", "#A7F3D0", "#065F46", "#067647"),
 }
 
 
 def _injetar_estilo() -> None:
-    """Aplica estilo claro, limpo e legível em todos os componentes."""
+    """Define sistema visual corporativo sóbrio (estilo painel de varejo)."""
     st.markdown(
         """
         <style>
+        html, body, [class*="css"] {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                         "Helvetica Neue", Arial, sans-serif;
+        }
         .block-container {
-            padding-top: 1.5rem;
+            padding-top: 1.25rem;
             padding-bottom: 2.5rem;
-            max-width: 1220px;
+            max-width: 1240px;
+        }
+        section[data-testid="stSidebar"] {
+            background-color: #FFFFFF;
+            border-right: 1px solid #E5E7EB;
+        }
+        .p3d-brand {
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: #0F172A;
+            text-transform: uppercase;
+            margin: 0;
+        }
+        .p3d-brand-sub {
+            font-size: 0.78rem;
+            color: #6B7280;
+            margin: 2px 0 12px 0;
+        }
+        .p3d-header {
+            border-bottom: 1px solid #E5E7EB;
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+        }
+        .p3d-title {
+            font-size: 1.45rem;
+            font-weight: 600;
+            color: #111827;
+            letter-spacing: -0.02em;
+            margin: 0;
+            line-height: 1.25;
+        }
+        .p3d-subtitle {
+            font-size: 0.875rem;
+            color: #4B5563;
+            margin: 4px 0 0 0;
+        }
+        .p3d-section-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #111827;
+            margin: 18px 0 8px 0;
+            letter-spacing: -0.01em;
+        }
+        .p3d-alert {
+            background: #FFFFFF;
+            border: 1px solid #FECACA;
+            border-left: 4px solid #B42318;
+            border-radius: 6px;
+            padding: 10px 14px;
+            color: #7A271A;
+            font-size: 0.86rem;
+            line-height: 1.4;
+        }
+        .p3d-ok-strip {
+            background: #FFFFFF;
+            border: 1px solid #A7F3D0;
+            border-left: 4px solid #067647;
+            border-radius: 6px;
+            padding: 10px 14px;
+            color: #065F46;
+            font-size: 0.86rem;
+            line-height: 1.4;
         }
         [data-testid="stMetric"] {
             background: #FFFFFF;
-            border: 1px solid #E2E8F0;
-            border-radius: 14px;
-            padding: 14px 16px;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+            border: 1px solid #D1D5DB;
+            border-radius: 6px;
+            padding: 13px 15px;
+            box-shadow: 0 1px 2px rgba(17, 24, 39, 0.03);
         }
         [data-testid="stMetricLabel"] {
-            color: #475569;
+            color: #4B5563;
+            font-size: 0.72rem;
             font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
             white-space: normal;
         }
         [data-testid="stMetricValue"] {
-            color: #0F172A;
-            font-weight: 700;
-            font-size: clamp(1.05rem, 1.5vw, 1.55rem);
-        }
-        .p3d-badge {
-            display: inline-block;
-            padding: 3px 10px;
-            border-radius: 999px;
-            font-size: 0.80rem;
+            color: #111827;
             font-weight: 600;
-            line-height: 1.3;
+            font-size: clamp(1.08rem, 1.45vw, 1.45rem);
+            font-variant-numeric: tabular-nums;
         }
-        .p3d-card-sub {
-            color: #64748B;
-            font-size: 0.86rem;
+        .p3d-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.73rem;
+            font-weight: 600;
+            line-height: 1.4;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+        .p3d-meta {
+            color: #6B7280;
+            font-size: 0.80rem;
             margin-top: 2px;
+            font-variant-numeric: tabular-nums;
         }
-        .p3d-section-hint {
-            color: #475569;
+        .p3d-val {
+            color: #111827;
+            font-weight: 600;
             font-size: 0.92rem;
-            margin-top: -8px;
-            margin-bottom: 12px;
+            font-variant-numeric: tabular-nums;
+        }
+        .p3d-due-late {
+            color: #B42318;
+            font-weight: 600;
+            font-size: 0.82rem;
+        }
+        .p3d-due-soon {
+            color: #B54708;
+            font-weight: 600;
+            font-size: 0.82rem;
+        }
+        .p3d-due-ok {
+            color: #4B5563;
+            font-size: 0.82rem;
+        }
+        .p3d-bar-track {
+            width: 100%;
+            height: 6px;
+            background: #E5E7EB;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        .p3d-bar-fill {
+            height: 100%;
+            border-radius: 3px;
         }
         div[data-testid="stVerticalBlockBorderWrapper"] {
             background: #FFFFFF;
-            border-radius: 14px !important;
-            border-color: #E2E8F0 !important;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            border-radius: 6px !important;
+            border-color: #E5E7EB !important;
+            box-shadow: 0 1px 2px rgba(17, 24, 39, 0.02);
         }
         button[kind="primary"] {
-            border-radius: 10px;
-            font-weight: 600;
+            background-color: #0F172A;
+            border-color: #0F172A;
+            color: #FFFFFF;
+            border-radius: 6px;
+            font-weight: 500;
+            font-size: 0.85rem;
+        }
+        button[kind="primary"]:hover {
+            background-color: #1E293B;
+            border-color: #1E293B;
         }
         button[kind="secondary"] {
-            border-radius: 10px;
+            border-radius: 6px;
+            border-color: #D1D5DB;
+            color: #111827;
+            font-weight: 500;
+            font-size: 0.85rem;
         }
         </style>
         """,
+        unsafe_allow_html=True,
+    )
+
+
+def _cabecalho(titulo: str, subtitulo: str) -> None:
+    st.markdown(
+        f'<div class="p3d-header">'
+        f'<h1 class="p3d-title">{escape(titulo)}</h1>'
+        f'<p class="p3d-subtitle">{escape(subtitulo)}</p>'
+        f"</div>",
         unsafe_allow_html=True,
     )
 
@@ -158,13 +278,40 @@ def _formatar_data_br(iso: str | None) -> str:
         return str(iso)
 
 
-def _badge_status_html(status: str) -> str:
-    bg, fg = COR_BADGE_STATUS.get(status, ("#F1F5F9", "#334155"))
-    icone = ICONE_STATUS.get(status, "•")
+def _tag_status_html(status: str) -> str:
+    bg, bd, fg = ESTILO_TAG_STATUS.get(status, ("#F3F4F6", "#D1D5DB", "#374151"))
     return (
-        f'<span class="p3d-badge" style="background:{bg};color:{fg};">'
-        f"{icone} {status}</span>"
+        f'<span class="p3d-tag" style="background:{bg};border-color:{bd};color:{fg};">'
+        f"{escape(status)}</span>"
     )
+
+
+def _tag_estoque_html(status: str) -> tuple[str, str]:
+    rotulo = "Normal" if status == "OK" else status
+    bg, bd, fg, bar = ESTILO_TAG_ESTOQUE.get(status, ("#F3F4F6", "#D1D5DB", "#374151", "#6B7280"))
+    html = (
+        f'<span class="p3d-tag" style="background:{bg};border-color:{bd};color:{fg};">'
+        f"{escape(rotulo)}</span>"
+    )
+    return html, bar
+
+
+def _prazo_html(prazo_iso: str | None, status: str) -> str:
+    if status == "Entregue" or not prazo_iso:
+        return f'<span class="p3d-due-ok">{escape(_formatar_data_br(prazo_iso))}</span>'
+    try:
+        prazo = date.fromisoformat(str(prazo_iso)[:10])
+    except ValueError:
+        return f'<span class="p3d-due-ok">{escape(str(prazo_iso))}</span>'
+    dias = (prazo - date.today()).days
+    data_br = prazo.strftime("%d/%m/%Y")
+    if dias < 0:
+        return f'<span class="p3d-due-late">Atrasado ({data_br})</span>'
+    if dias == 0:
+        return f'<span class="p3d-due-soon">Vence hoje ({data_br})</span>'
+    if dias <= 3:
+        return f'<span class="p3d-due-soon">Em {dias}d ({data_br})</span>'
+    return f'<span class="p3d-due-ok">{data_br}</span>'
 
 
 def _ir_para_aba(aba_destino: str, abrir_novo_pedido: bool = False) -> None:
@@ -197,7 +344,7 @@ def _inicializar_banco() -> Path:
         st.session_state[chave_sessao] = str(db_path)
         if seeded:
             st.session_state["paula3d_flash_ok"] = (
-                "Prontinho! Carregamos 2 meses de pedidos de exemplo para você conhecer o sistema."
+                "Base de demonstração carregada (2 meses de registros fictícios)."
             )
     return db_path
 
@@ -215,71 +362,52 @@ def _flash_show() -> None:
 def _estilo_linha_estoque(row: pd.Series) -> list[str]:
     status = row.get("Status")
     if status == "Crítico":
-        return ["background-color: #FEE2E2; color: #991B1B; font-weight: 600;"] * len(row)
+        return ["background-color: #FEF2F2; color: #991B1B; font-weight: 600;"] * len(row)
     if status == "Atenção":
-        return ["background-color: #FEF3C7; color: #92400E; font-weight: 600;"] * len(row)
+        return ["background-color: #FFFBEB; color: #92400E; font-weight: 600;"] * len(row)
     return ["background-color: #ECFDF5; color: #065F46;"] * len(row)
 
 
-def _aviso_prazo(prazo_iso: str | None, status: str) -> str:
-    if status == "Entregue" or not prazo_iso:
-        return _formatar_data_br(prazo_iso)
-    try:
-        prazo = date.fromisoformat(str(prazo_iso)[:10])
-    except ValueError:
-        return str(prazo_iso)
-    dias = (prazo - date.today()).days
-    data_br = prazo.strftime("%d/%m")
-    if dias < 0:
-        return f"🔴 Atrasado ({data_br})"
-    if dias == 0:
-        return f"🟠 Entrega hoje ({data_br})"
-    if dias <= 3:
-        return f"🟡 Em {dias}d ({data_br})"
-    return f"Entrega {data_br}"
-
-
 # ---------------------------------------------------------------------------
-# Aba 1 — Dashboard de BI (Resumo do Ateliê)
+# Aba 1 — Visão Geral
 # ---------------------------------------------------------------------------
 
 
 def _render_dashboard(db_path: Path) -> None:
-    st.title("👋 Resumo do Ateliê — Gestão Paula 3D")
-    st.markdown(
-        '<p class="p3d-section-hint">'
-        "Tudo em um lugar só: quanto entrou, quanto sobrou de lucro, próximas entregas "
-        "e o que está acabando no estoque."
-        "</p>",
-        unsafe_allow_html=True,
+    _cabecalho(
+        "Visão Geral",
+        "Desempenho comercial, pedidos em aberto e posição de estoque.",
     )
 
-    # Atalhos rápidos grandes no topo
     a1, a2, a3 = st.columns(3)
-    if a1.button("➕ Novo Pedido", type="primary", use_container_width=True, key="home_novo_ped"):
+    if a1.button("Novo pedido", type="primary", width="stretch", key="home_novo_ped"):
         _ir_para_aba(ABAS[1], abrir_novo_pedido=True)
-    if a2.button("🧪 Ver / Repor Estoque", use_container_width=True, key="home_ir_estoque"):
+    if a2.button("Gerenciar estoque", width="stretch", key="home_ir_estoque"):
         _ir_para_aba(ABAS[2])
-    if a3.button("📑 Baixar Excel / CSV", use_container_width=True, key="home_ir_rel"):
+    if a3.button("Exportar relatório", width="stretch", key="home_ir_rel"):
         _ir_para_aba(ABAS[3])
 
     criticos = listar_insumos_criticos(db_path)
     if criticos:
         itens_txt = " · ".join(
-            f"**{c['nome']}** "
-            f"({c['quantidade_atual']:.0f}/{c['estoque_minimo']:.0f} {c['unidade']})"
+            f"<strong>{escape(str(c['nome']))}</strong> "
+            f"({c['quantidade_atual']:.0f}/{c['estoque_minimo']:.0f} {escape(str(c['unidade']))})"
             for c in criticos
         )
-        col_err, col_go = st.columns([4, 1], vertical_alignment="center")
-        col_err.error(
-            f"⚠️ **{len(criticos)} material(is) acabando no estoque:** {itens_txt}."
+        st.markdown("<div style='height:8px'></div>", unsafe_allow_html=True)
+        col_err, col_go = st.columns([4.2, 1.2], vertical_alignment="center")
+        col_err.markdown(
+            f'<div class="p3d-alert"><strong>Estoque abaixo do mínimo:</strong> '
+            f"{len(criticos)} item(ns) — {itens_txt}.</div>",
+            unsafe_allow_html=True,
         )
-        if col_go.button("Repor agora →", use_container_width=True, key="home_repor_agora"):
+        if col_go.button("Repor estoque", width="stretch", key="home_repor_agora"):
             _ir_para_aba(ABAS[2])
 
     df_pedidos, _, _ = carregar_dataframes(db_path)
 
-    with st.expander("🔎 Filtrar por datas ou situação (opcional)", expanded=False):
+    st.markdown("<div style='height:6px'></div>", unsafe_allow_html=True)
+    with st.expander("Filtros de período e status", expanded=False):
         c_ini, c_fim, c_st = st.columns([1, 1, 2])
         if not df_pedidos.empty:
             min_data = date.fromisoformat(str(df_pedidos["data_pedido"].min()))
@@ -289,26 +417,20 @@ def _render_dashboard(db_path: Path) -> None:
             max_data = date.today()
 
         data_inicio = c_ini.date_input(
-            "De",
-            value=min_data,
-            format="DD/MM/YYYY",
-            key="bi_data_ini",
+            "Data inicial", value=min_data, format="DD/MM/YYYY", key="bi_data_ini"
         )
         data_fim = c_fim.date_input(
-            "Até",
-            value=max_data,
-            format="DD/MM/YYYY",
-            key="bi_data_fim",
+            "Data final", value=max_data, format="DD/MM/YYYY", key="bi_data_fim"
         )
         status_sel = c_st.multiselect(
-            "Mostrar etapas",
+            "Status dos pedidos",
             options=list(STATUS_PEDIDOS),
             default=list(STATUS_PEDIDOS),
             key="bi_status_sel",
         )
 
     if data_inicio > data_fim:
-        st.warning("A data inicial não pode ser depois da data final.")
+        st.warning("A data inicial não pode ser posterior à data final.")
         return
 
     df_filtrado = filtrar_pedidos(
@@ -319,65 +441,65 @@ def _render_dashboard(db_path: Path) -> None:
     )
     kpis = calcular_kpis(df_filtrado)
 
-    # Grade 3 + 2 para evitar corte de números em telas menores ou aba lateral
     k1, k2, k3 = st.columns(3)
     k1.metric(
-        "💰 Total vendido",
+        "Faturamento",
         _formatar_brl(float(kpis["faturamento_total"])),
         help="Soma do preço de venda dos pedidos no período.",
     )
     k2.metric(
-        "✅ Lucro estimado",
+        "Lucro líquido",
         _formatar_brl(float(kpis["lucro_liquido"])),
-        help="Total vendido menos o custo de produção dos pedidos.",
+        help="Faturamento menos custo de produção estimado.",
     )
     k3.metric(
-        "📈 Margem média",
+        "Margem média",
         f"{float(kpis['margem_media_pct']):.1f}%".replace(".", ","),
-        help="Percentual médio que sobra de lucro em cada venda.",
+        help="Percentual médio de lucro sobre o valor vendido.",
     )
     k4, k5 = st.columns(2)
     k4.metric(
-        "🧵 Filamento usado",
+        "Filamento consumido",
         f"{float(kpis['filamento_consumido_kg']):.2f} kg".replace(".", ","),
-        help="Total gasto nos pedidos que já entraram em produção.",
+        help="Total baixado em pedidos enviados para produção.",
     )
     k5.metric(
-        "⏳ Em andamento",
+        "Pedidos em aberto",
         str(kpis["pedidos_em_aberto"]),
-        help="Pedidos que ainda não foram entregues.",
+        help="Pedidos ainda não entregues.",
     )
 
     if df_filtrado.empty:
-        st.info("Nenhum pedido encontrado nesse filtro. Limpe os filtros ou cadastre um pedido.")
+        st.info("Nenhum pedido encontrado para os filtros aplicados.")
         return
 
-    # Bloco prático: o que falta entregar agora
     abertos = df_pedidos[df_pedidos["status"] != "Entregue"].copy()
     if not abertos.empty:
         abertos["prazo_sort"] = abertos["prazo_entrega"].fillna("9999-12-31")
         abertos = abertos.sort_values(["prazo_sort", "id"]).head(5)
-        st.markdown("### 📅 Próximas entregas")
+        st.markdown('<p class="p3d-section-title">Próximas entregas</p>', unsafe_allow_html=True)
         for _, row in abertos.iterrows():
             with st.container(border=True):
                 c_info, c_st_badge, c_prazo, c_acao = st.columns(
-                    [3.2, 1.8, 1.6, 1.8], vertical_alignment="center"
+                    [3.2, 1.9, 1.5, 1.7], vertical_alignment="center"
                 )
                 c_info.markdown(
-                    f"**{row['cliente']}** — {row['produto']}"
-                    f"<div class='p3d-card-sub'>Pedido #{int(row['id'])} · "
-                    f"Venda {_formatar_brl(float(row['preco_venda']))}</div>",
+                    f'<div class="p3d-val">#{int(row["id"])} · {escape(str(row["cliente"]))}</div>'
+                    f'<div class="p3d-meta">{escape(str(row["produto"]))} · '
+                    f"{_formatar_brl(float(row['preco_venda']))}</div>",
                     unsafe_allow_html=True,
                 )
-                c_st_badge.markdown(_badge_status_html(str(row["status"])), unsafe_allow_html=True)
-                c_prazo.write(_aviso_prazo(row.get("prazo_entrega"), str(row["status"])))
+                c_st_badge.markdown(_tag_status_html(str(row["status"])), unsafe_allow_html=True)
+                c_prazo.markdown(
+                    _prazo_html(row.get("prazo_entrega"), str(row["status"])),
+                    unsafe_allow_html=True,
+                )
                 proximo = PROXIMO_STATUS.get(str(row["status"]))
                 if proximo:
-                    rotulo = ROTULO_PROXIMO_STATUS[proximo]
                     if c_acao.button(
-                        rotulo,
+                        ROTULO_PROXIMO_STATUS[proximo],
                         key=f"home_adv_{int(row['id'])}",
-                        use_container_width=True,
+                        width="stretch",
                     ):
                         try:
                             _, msg = atualizar_status_pedido(db_path, int(row["id"]), proximo)
@@ -390,7 +512,10 @@ def _render_dashboard(db_path: Path) -> None:
     g1, g2 = st.columns([3, 2])
 
     with g1:
-        st.subheader("Vendas vs. Lucro por mês")
+        st.markdown(
+            '<p class="p3d-section-title">Faturamento e lucro mensal</p>',
+            unsafe_allow_html=True,
+        )
         df_mensal = faturamento_lucro_por_mes(df_filtrado)
         fig_mes = px.bar(
             df_mensal,
@@ -399,11 +524,11 @@ def _render_dashboard(db_path: Path) -> None:
             color="Indicador",
             barmode="group",
             text_auto=".2s",
-            color_discrete_map={"Faturamento": "#4F46E5", "Lucro Líquido": "#10B981"},
-            labels={"mes_ano": "Mês", "Valor": "R$", "Indicador": ""},
+            color_discrete_map={"Faturamento": "#111827", "Lucro Líquido": "#0B6E4F"},
+            labels={"mes_ano": "", "Valor": "R$", "Indicador": ""},
         )
         fig_mes.update_layout(
-            margin=dict(t=44, b=24, l=10, r=10),
+            margin=dict(t=42, b=24, l=12, r=12),
             legend=dict(
                 orientation="h",
                 yanchor="bottom",
@@ -411,45 +536,57 @@ def _render_dashboard(db_path: Path) -> None:
                 xanchor="left",
                 x=0,
                 title_text="",
+                font=dict(size=12, color="#374151"),
             ),
             paper_bgcolor="#FFFFFF",
             plot_bgcolor="#FFFFFF",
+            xaxis=dict(showgrid=False, linecolor="#E5E7EB", tickfont=dict(color="#4B5563")),
+            yaxis=dict(gridcolor="#E5E7EB", tickfont=dict(color="#4B5563")),
+            font=dict(family="Segoe UI, Arial, sans-serif", color="#111827"),
         )
         st.plotly_chart(fig_mes, width="stretch")
 
     with g2:
-        st.subheader("Pedidos por etapa")
+        st.markdown(
+            '<p class="p3d-section-title">Distribuição por status</p>',
+            unsafe_allow_html=True,
+        )
         df_status = pedidos_por_status(df_filtrado)
         fig_status = px.pie(
             df_status,
             names="status",
             values="quantidade",
-            hole=0.45,
+            hole=0.52,
             color="status",
             color_discrete_map={
-                "Orçamento": "#6366F1",
-                "Fila de Impressão": "#0EA5E9",
-                "Pintura/Acabamento": "#F59E0B",
-                "Pronto": "#10B981",
-                "Entregue": "#94A3B8",
+                "Orçamento": "#6B7280",
+                "Fila de Impressão": "#1D4ED8",
+                "Pintura/Acabamento": "#B54708",
+                "Pronto": "#067647",
+                "Entregue": "#CBD5E1",
             },
         )
         fig_status.update_traces(textposition="inside", textinfo="value+percent")
         fig_status.update_layout(
-            margin=dict(t=12, b=54, l=10, r=10),
+            margin=dict(t=12, b=52, l=10, r=10),
             legend=dict(
                 orientation="h",
                 yanchor="top",
-                y=-0.05,
+                y=-0.04,
                 xanchor="center",
                 x=0.5,
                 title_text="",
+                font=dict(size=11, color="#374151"),
             ),
             paper_bgcolor="#FFFFFF",
+            font=dict(family="Segoe UI, Arial, sans-serif", color="#111827"),
         )
         st.plotly_chart(fig_status, width="stretch")
 
-    st.subheader("Produtos que mais deram lucro")
+    st.markdown(
+        '<p class="p3d-section-title">Produtos com maior lucro líquido</p>',
+        unsafe_allow_html=True,
+    )
     df_top = top_produtos_lucrativos(df_filtrado, top_n=8)
     fig_top = px.bar(
         df_top,
@@ -457,56 +594,47 @@ def _render_dashboard(db_path: Path) -> None:
         y="produto",
         orientation="h",
         text_auto=".2f",
-        color="lucro_liquido",
-        color_continuous_scale=["#99F6E4", "#0D9488", "#0F766E"],
-        labels={"lucro_liquido": "Lucro (R$)", "produto": ""},
+        labels={"lucro_liquido": "Lucro líquido (R$)", "produto": ""},
     )
+    fig_top.update_traces(marker_color="#1E3A5F")
     fig_top.update_layout(
-        margin=dict(t=10, b=20, l=10, r=10),
-        coloraxis_showscale=False,
-        height=360,
+        margin=dict(t=10, b=24, l=12, r=12),
+        height=350,
         paper_bgcolor="#FFFFFF",
         plot_bgcolor="#FFFFFF",
+        xaxis=dict(gridcolor="#E5E7EB", tickfont=dict(color="#4B5563")),
+        yaxis=dict(showgrid=False, tickfont=dict(color="#111827")),
+        font=dict(family="Segoe UI, Arial, sans-serif", color="#111827"),
     )
     st.plotly_chart(fig_top, width="stretch")
 
 
 # ---------------------------------------------------------------------------
-# Aba 2 — Gestão de Pedidos
+# Aba 2 — Pedidos
 # ---------------------------------------------------------------------------
 
 
 def _render_pedidos(db_path: Path) -> None:
-    st.title("📦 Pedidos e Encomendas")
-    st.markdown(
-        '<p class="p3d-section-hint">'
-        "Cadastre um pedido novo ou clique no botão de cada card para avançar a etapa. "
-        "O filamento é descontado automaticamente do estoque ao começar a imprimir (uma única vez)."
-        "</p>",
-        unsafe_allow_html=True,
+    _cabecalho(
+        "Pedidos",
+        "Cadastro de encomendas e acompanhamento de status. A baixa do filamento "
+        "ocorre uma única vez ao iniciar a impressão ou marcar como pronto.",
     )
 
     insumos = listar_insumos(db_path)
     filamentos = [i for i in insumos if i["unidade"] == "g"] or insumos
     abrir_form = bool(st.session_state.pop("abrir_novo_pedido", False))
 
-    with st.expander("➕ Cadastrar novo pedido", expanded=abrir_form or False):
+    with st.expander("Novo pedido", expanded=abrir_form):
         c1, c2, c3 = st.columns([2, 2, 1])
-        cliente = c1.text_input(
-            "Nome do cliente *",
-            placeholder="Ex.: Mariana Costa",
-            key="ped_cliente",
-        )
+        cliente = c1.text_input("Cliente *", placeholder="Ex.: Mariana Costa", key="ped_cliente")
         produto = c2.text_input(
-            "O que vai produzir? *",
+            "Produto *",
             placeholder="Ex.: Busto Colecionável 18cm (Pintado)",
             key="ped_produto",
         )
         data_pedido = c3.date_input(
-            "Data do pedido",
-            value=date.today(),
-            format="DD/MM/YYYY",
-            key="ped_data",
+            "Data do pedido", value=date.today(), format="DD/MM/YYYY", key="ped_data"
         )
 
         c4, c5, c6 = st.columns([2, 1, 1])
@@ -515,9 +643,7 @@ def _render_pedidos(db_path: Path) -> None:
         }
         if opcoes_insumo:
             insumo_label = c4.selectbox(
-                "Qual filamento vai usar?",
-                list(opcoes_insumo.keys()),
-                key="ped_insumo",
+                "Insumo principal", list(opcoes_insumo.keys()), key="ped_insumo"
             )
             insumo_sel = opcoes_insumo[insumo_label]
             insumo_id = int(insumo_sel["id"])
@@ -527,19 +653,15 @@ def _render_pedidos(db_path: Path) -> None:
             insumo_id = None
             custo_kg = 0.0
             saldo_insumo = 0.0
-            c4.warning("Cadastre primeiro um material na aba Estoque.")
+            c4.warning("Cadastre um insumo na seção Estoque e Alertas.")
 
         consumo_g = float(
             c5.number_input(
-                "Peso estimado (g)",
-                min_value=0.0,
-                value=120.0,
-                step=10.0,
-                key="ped_consumo",
+                "Consumo estimado (g)", min_value=0.0, value=120.0, step=10.0, key="ped_consumo"
             )
         )
         prazo_entrega = c6.date_input(
-            "Prometido para",
+            "Prazo de entrega",
             value=date.today() + timedelta(days=7),
             format="DD/MM/YYYY",
             key="ped_prazo",
@@ -548,7 +670,7 @@ def _render_pedidos(db_path: Path) -> None:
         c7, c8, c9 = st.columns(3)
         custo_extra = float(
             c7.number_input(
-                "Outros gastos (tinta, caixa, luz) R$",
+                "Custos adicionais (R$)",
                 min_value=0.0,
                 value=30.0,
                 step=5.0,
@@ -557,18 +679,14 @@ def _render_pedidos(db_path: Path) -> None:
         )
         preco_venda = float(
             c8.number_input(
-                "Valor cobrado (R$)",
+                "Preço de venda (R$)",
                 min_value=0.0,
                 value=129.90,
                 step=5.0,
                 key="ped_preco",
             )
         )
-        status_inicial = c9.selectbox(
-            "Começa em qual etapa?",
-            list(STATUS_PEDIDOS),
-            key="ped_status",
-        )
+        status_inicial = c9.selectbox("Status inicial", list(STATUS_PEDIDOS), key="ped_status")
 
         custo_filamento = (consumo_g / 1000.0) * custo_kg
         custo_total = round(custo_filamento + custo_extra, 2)
@@ -576,25 +694,20 @@ def _render_pedidos(db_path: Path) -> None:
         margem_est = (lucro_est / preco_venda) * 100.0 if preco_venda > 0 else 0.0
 
         m1, m2, m3, m4 = st.columns(4)
-        m1.metric("Gasto c/ filamento", _formatar_brl(custo_filamento))
-        m2.metric("Custo total estimado", _formatar_brl(custo_total))
-        m3.metric("Você lucra", _formatar_brl(lucro_est))
+        m1.metric("Custo do filamento", _formatar_brl(custo_filamento))
+        m2.metric("Custo total", _formatar_brl(custo_total))
+        m3.metric("Lucro estimado", _formatar_brl(lucro_est))
         m4.metric("Margem", f"{margem_est:.1f}%".replace(".", ","))
 
         if insumo_id is not None and consumo_g > saldo_insumo:
             st.warning(
-                f"Atenção: você informou {consumo_g:.0f} g, mas só há {saldo_insumo:.0f} g "
-                "desse filamento no estoque. Você ainda pode salvar como Orçamento."
+                f"Consumo informado ({consumo_g:.0f} g) excede o saldo disponível "
+                f"({saldo_insumo:.0f} g). O cadastro ainda é permitido como Orçamento."
             )
         elif margem_est < 25 and preco_venda > 0:
-            st.info("Dica: a margem está abaixo de 25%. Confira se vale ajustar o valor cobrado.")
+            st.info("Margem estimada abaixo de 25%. Revise o preço de venda se necessário.")
 
-        if st.button(
-            "Salvar Pedido",
-            type="primary",
-            width="stretch",
-            key="ped_btn_criar",
-        ):
+        if st.button("Salvar pedido", type="primary", width="stretch", key="ped_btn_criar"):
             try:
                 pid, baixou = criar_pedido(
                     db_path,
@@ -608,8 +721,8 @@ def _render_pedidos(db_path: Path) -> None:
                     preco_venda=preco_venda,
                     prazo_entrega=prazo_entrega.isoformat(),
                 )
-                extra_msg = " (filamento já descontado do estoque)" if baixou else ""
-                _flash_set(f"Pedido #{pid} salvo com sucesso{extra_msg}!")
+                extra_msg = " (baixa automática efetuada no estoque)" if baixou else ""
+                _flash_set(f"Pedido #{pid} cadastrado{extra_msg}.")
                 st.rerun()
             except ValueError as exc:
                 st.error(str(exc))
@@ -617,21 +730,18 @@ def _render_pedidos(db_path: Path) -> None:
     st.divider()
     df_pedidos, _, _ = carregar_dataframes(db_path)
     if df_pedidos.empty:
-        st.info("Nenhum pedido cadastrado ainda. Clique em **➕ Cadastrar novo pedido** acima.")
+        st.info("Nenhum pedido cadastrado.")
         return
 
-    # Filtro simples por etapa + busca
     f1, f2 = st.columns([2, 3])
-    opcoes_filtro = ["Em andamento", "Todos", *STATUS_PEDIDOS]
-    filtro_etapa = f1.selectbox("Mostrar", opcoes_filtro, index=0, key="ped_filtro_etapa")
-    busca_txt = f2.text_input(
-        "Buscar cliente ou produto",
-        placeholder="Digite parte do nome...",
-        key="ped_busca",
+    opcoes_filtro = ["Em aberto", "Todos", *STATUS_PEDIDOS]
+    filtro_etapa = f1.selectbox(
+        "Filtrar por status", opcoes_filtro, index=0, key="ped_filtro_etapa"
     )
+    busca_txt = f2.text_input("Buscar", placeholder="Cliente ou produto", key="ped_busca")
 
     df_view = df_pedidos.copy()
-    if filtro_etapa == "Em andamento":
+    if filtro_etapa == "Em aberto":
         df_view = df_view[df_view["status"] != "Entregue"]
     elif filtro_etapa != "Todos":
         df_view = df_view[df_view["status"] == filtro_etapa]
@@ -645,38 +755,39 @@ def _render_pedidos(db_path: Path) -> None:
     df_view["prazo_sort"] = df_view["prazo_entrega"].fillna("9999-12-31")
     df_view = df_view.sort_values(["prazo_sort", "id"])
 
-    st.subheader(f"Seus pedidos ({len(df_view)})")
+    st.markdown(
+        f'<p class="p3d-section-title">Lista de pedidos ({len(df_view)})</p>',
+        unsafe_allow_html=True,
+    )
     if df_view.empty:
-        st.info("Nenhum pedido nessa etapa ou busca.")
+        st.info("Nenhum pedido encontrado para o filtro aplicado.")
     else:
         for _, row in df_view.head(20).iterrows():
             pid = int(row["id"])
             status_atual = str(row["status"])
-            baixado_txt = (
-                "· ✅ Estoque descontado"
-                if int(row["estoque_baixado"]) == 1
-                else "· ⏳ Estoque ainda não descontado"
+            baixa_txt = (
+                "Estoque baixado" if int(row["estoque_baixado"]) == 1 else "Pendente de baixa"
             )
             with st.container(border=True):
                 c_txt, c_val, c_badge, c_btn = st.columns(
-                    [3.2, 1.7, 1.8, 2.0], vertical_alignment="center"
+                    [3.3, 1.6, 1.9, 1.8], vertical_alignment="center"
                 )
                 c_txt.markdown(
-                    f"**#{pid} — {row['cliente']}** · {row['produto']}"
-                    f"<div class='p3d-card-sub'>"
-                    f"{_aviso_prazo(row.get('prazo_entrega'), status_atual)} · "
-                    f"{row['insumo_nome']} ({float(row['consumo_gramas']):.0f} g) {baixado_txt}"
-                    f"</div>",
+                    f'<div class="p3d-val">#{pid} · {escape(str(row["cliente"]))} — '
+                    f'{escape(str(row["produto"]))}</div>'
+                    f'<div class="p3d-meta">'
+                    f'{_prazo_html(row.get("prazo_entrega"), status_atual)} · '
+                    f'{escape(str(row["insumo_nome"]))} ({float(row["consumo_gramas"]):.0f} g) · '
+                    f"{baixa_txt}</div>",
                     unsafe_allow_html=True,
                 )
                 c_val.markdown(
-                    f"**{_formatar_brl(float(row['preco_venda']))}**"
-                    f"<div class='p3d-card-sub'>Lucro: "
-                    f"{_formatar_brl(float(row['lucro_liquido']))} "
+                    f'<div class="p3d-val">{_formatar_brl(float(row["preco_venda"]))}</div>'
+                    f'<div class="p3d-meta">Lucro: {_formatar_brl(float(row["lucro_liquido"]))} '
                     f"({float(row['margem_pct']):.0f}%)</div>",
                     unsafe_allow_html=True,
                 )
-                c_badge.markdown(_badge_status_html(status_atual), unsafe_allow_html=True)
+                c_badge.markdown(_tag_status_html(status_atual), unsafe_allow_html=True)
                 proximo = PROXIMO_STATUS.get(status_atual)
                 if proximo:
                     if c_btn.button(
@@ -687,7 +798,7 @@ def _render_pedidos(db_path: Path) -> None:
                             if proximo in {"Fila de Impressão", "Entregue"}
                             else "secondary"
                         ),
-                        use_container_width=True,
+                        width="stretch",
                     ):
                         try:
                             _, msg = atualizar_status_pedido(db_path, pid, proximo)
@@ -696,16 +807,15 @@ def _render_pedidos(db_path: Path) -> None:
                         except ValueError as exc:
                             st.error(str(exc))
                 else:
-                    c_btn.caption("Finalizado")
+                    c_btn.markdown('<div class="p3d-meta">Concluído</div>', unsafe_allow_html=True)
 
         if len(df_view) > 20:
             st.caption(
-                f"Mostrando os primeiros 20 de {len(df_view)} pedidos. "
-                "Use a busca ou a tabela abaixo."
+                f"Exibindo os 20 primeiros de {len(df_view)} registros. "
+                "Refine a busca ou utilize a edição em tabela abaixo."
             )
 
-    # Tabela completa opcional para edição em lote
-    with st.expander("✏️ Ver todos ou editar vários pedidos em tabela", expanded=False):
+    with st.expander("Edição em lote (tabela completa)", expanded=False):
         df_edit_base = df_pedidos[
             [
                 "id",
@@ -749,21 +859,21 @@ def _render_pedidos(db_path: Path) -> None:
                 "cliente": "Cliente",
                 "produto": "Produto",
                 "status": st.column_config.SelectboxColumn(
-                    "Etapa (editável)",
+                    "Status",
                     options=list(STATUS_PEDIDOS),
                     required=True,
                 ),
-                "insumo_nome": "Filamento",
+                "insumo_nome": "Insumo",
                 "consumo_gramas": st.column_config.NumberColumn("Consumo (g)", format="%.0f g"),
                 "custo_producao": st.column_config.NumberColumn("Custo (R$)", format="R$ %.2f"),
                 "preco_venda": st.column_config.NumberColumn("Venda (R$)", format="R$ %.2f"),
                 "margem_pct": st.column_config.NumberColumn("Margem (%)", format="%.1f%%"),
                 "prazo_entrega": "Prazo",
-                "estoque_baixado": st.column_config.CheckboxColumn("Baixa feita?"),
+                "estoque_baixado": st.column_config.CheckboxColumn("Baixado"),
             },
         )
 
-        if st.button("Aplicar alterações da tabela", type="primary", key="ped_btn_aplicar"):
+        if st.button("Aplicar alterações", type="primary", key="ped_btn_aplicar"):
             mensagens_ok: list[str] = []
             erros: list[str] = []
             for _, row in df_editado.iterrows():
@@ -777,7 +887,7 @@ def _render_pedidos(db_path: Path) -> None:
                         erros.append(str(exc))
 
             if not mensagens_ok and not erros:
-                st.info("Nenhuma etapa foi alterada na tabela.")
+                st.info("Nenhum status foi alterado.")
             else:
                 for err in erros:
                     st.error(err)
@@ -795,30 +905,33 @@ def _render_pedidos(db_path: Path) -> None:
 
 
 def _render_estoque_alertas(db_path: Path) -> None:
-    st.title("🧪 Estoque e Alertas")
-    st.markdown(
-        '<p class="p3d-section-hint">'
-        "Veja rapidinho o que está <strong>acabando (vermelho)</strong>, o que pede "
-        "<strong>atenção (amarelo)</strong> e reponha em poucos cliques."
-        "</p>",
-        unsafe_allow_html=True,
+    _cabecalho(
+        "Estoque e Alertas",
+        "Monitoramento de insumos, reposição manual e disparo de notificações de estoque mínimo.",
     )
 
     _, df_insumos, df_mov = carregar_dataframes(db_path)
 
-    col_alert1, col_alert2 = st.columns([3, 1.3], vertical_alignment="center")
+    col_alert1, col_alert2 = st.columns([3.2, 1.6], vertical_alignment="center")
     criticos_qtd = (
         int((df_insumos["status_estoque"] == "Crítico").sum()) if not df_insumos.empty else 0
     )
     if criticos_qtd > 0:
-        col_alert1.error(f"⚠️ **{criticos_qtd} material(is)** abaixo ou no nível mínimo.")
+        col_alert1.markdown(
+            f'<div class="p3d-alert"><strong>{criticos_qtd} insumo(s)</strong> '
+            "abaixo ou no limite do estoque mínimo.</div>",
+            unsafe_allow_html=True,
+        )
     else:
-        col_alert1.success("🟢 Tudo tranquilo! Nenhum material está abaixo do mínimo.")
+        col_alert1.markdown(
+            '<div class="p3d-ok-strip">Todos os insumos estão acima do estoque mínimo.</div>',
+            unsafe_allow_html=True,
+        )
 
     if col_alert2.button(
-        "📲 Verificar e Disparar Alertas WhatsApp",
+        "Verificar e disparar alertas WhatsApp",
         type="primary",
-        use_container_width=True,
+        width="stretch",
     ):
         resultado = disparar_alertas_whatsapp(db_path)
         st.session_state["ultimo_log_whatsapp"] = resultado
@@ -826,22 +939,20 @@ def _render_estoque_alertas(db_path: Path) -> None:
     ultimo_log = st.session_state.get("ultimo_log_whatsapp")
     if isinstance(ultimo_log, dict):
         status_alerta = ultimo_log["status"]
-        if status_alerta == "enviado":
+        if status_alerta in {"enviado", "sem_pendencias"}:
             st.success(ultimo_log["log"])
         elif status_alerta == "simulado":
             st.info(ultimo_log["log"])
-        elif status_alerta == "sem_pendencias":
-            st.success(ultimo_log["log"])
         else:
             st.error(ultimo_log["log"])
         if ultimo_log.get("mensagem"):
-            with st.expander("Ver mensagem enviada / simulada", expanded=True):
+            with st.expander("Registro completo do disparo", expanded=True):
                 st.code(ultimo_log["mensagem"], language="text")
                 st.json(ultimo_log["payload"])
 
-    st.subheader("Como está cada material")
+    st.markdown('<p class="p3d-section-title">Posição por insumo</p>', unsafe_allow_html=True)
     if df_insumos.empty:
-        st.info("Nenhum material cadastrado ainda.")
+        st.info("Nenhum insumo cadastrado.")
     else:
         ordem_status = {"Crítico": 0, "Atenção": 1, "OK": 2}
         df_cards = df_insumos.copy()
@@ -854,75 +965,71 @@ def _render_estoque_alertas(db_path: Path) -> None:
             qtd = float(item["quantidade_atual"])
             minimo = float(item["estoque_minimo"])
             unidade = str(item["unidade"])
-            if status_e == "Crítico":
-                tag = "🔴 Acabando"
-            elif status_e == "Atenção":
-                tag = "🟡 Atenção"
-            else:
-                tag = "🟢 Tranquilo"
+            tag_html, bar_color = _tag_estoque_html(status_e)
+            alvo = max(minimo * 2.0, qtd, 1.0)
+            pct = min(100.0, max(0.0, (qtd / alvo) * 100.0))
 
             with cols[idx % 2], st.container(border=True):
-                topo_l, topo_r = st.columns([2.2, 1])
-                topo_l.markdown(f"**{item['nome']}**")
+                topo_l, topo_r = st.columns([2.4, 1], vertical_alignment="center")
+                topo_l.markdown(
+                    f'<div class="p3d-val">{escape(str(item["nome"]))}</div>',
+                    unsafe_allow_html=True,
+                )
                 topo_r.markdown(
-                    f"<div style='text-align:right;'>{tag}</div>",
+                    f'<div style="text-align:right;">{tag_html}</div>',
                     unsafe_allow_html=True,
                 )
                 st.markdown(
-                    f"<div class='p3d-card-sub'>{item['categoria']} · "
-                    f"<b>{qtd:.0f} {unidade}</b> disponíveis "
-                    f"(mínimo: {minimo:.0f} {unidade})</div>",
+                    f'<div class="p3d-meta">{escape(str(item["categoria"]))} · '
+                    f"Saldo: <strong style='color:#111827'>{qtd:.0f} {escape(unidade)}</strong> · "
+                    f"Mínimo: {minimo:.0f} {escape(unidade)}</div>"
+                    f'<div class="p3d-bar-track">'
+                    f'<div class="p3d-bar-fill" style="width:{pct:.1f}%;background:{bar_color};">'
+                    f"</div></div>",
                     unsafe_allow_html=True,
                 )
-                alvo = max(minimo * 2.0, qtd, 1.0)
-                st.progress(min(1.0, max(0.0, qtd / alvo)))
 
-        with st.expander("📋 Ver tabela completa com preços de referência", expanded=False):
+        with st.expander("Tabela completa com custos de referência", expanded=False):
             tabela_view = pd.DataFrame(
                 {
                     "ID": df_insumos["id"],
-                    "Material": df_insumos["nome"],
+                    "Insumo": df_insumos["nome"],
                     "Categoria": df_insumos["categoria"],
                     "Unidade": df_insumos["unidade"],
-                    "Disponível": df_insumos["quantidade_atual"],
+                    "Saldo": df_insumos["quantidade_atual"],
                     "Mínimo": df_insumos["estoque_minimo"],
-                    "Custo Ref. (R$)": df_insumos["custo_unitario"],
+                    "Custo ref. (R$)": df_insumos["custo_unitario"],
                     "Status": df_insumos["status_estoque"],
                 }
             )
             estilizada = tabela_view.style.apply(_estilo_linha_estoque, axis=1).format(
                 {
-                    "Disponível": "{:.1f}",
+                    "Saldo": "{:.1f}",
                     "Mínimo": "{:.1f}",
-                    "Custo Ref. (R$)": "R$ {:.2f}",
+                    "Custo ref. (R$)": "R$ {:.2f}",
                 }
             )
             st.dataframe(estilizada, hide_index=True, width="stretch")
 
     st.divider()
     sub_rep, sub_novo, sub_cfg, sub_hist = st.tabs(
-        ["➕ Repor ou Dar Baixa", "🆕 Novo Material", "⚙️ Ajustar Mínimo / Preço", "📜 Histórico"]
+        ["Entrada / Saída", "Novo insumo", "Parâmetros", "Histórico"]
     )
 
     insumos_lista = listar_insumos(db_path)
 
     with sub_rep:
         if not insumos_lista:
-            st.info("Cadastre um material primeiro.")
+            st.info("Cadastre um insumo antes de registrar movimentações.")
         else:
             mapa = {
                 f"{i['nome']} ({i['quantidade_atual']:.0f} {i['unidade']})": i
                 for i in insumos_lista
             }
-            sel_label = st.selectbox("Qual material?", list(mapa.keys()), key="mov_insumo")
+            sel_label = st.selectbox("Insumo", list(mapa.keys()), key="mov_insumo")
             ins_sel = mapa[sel_label]
             c1, c2 = st.columns(2)
-            tipo_mov = c1.selectbox(
-                "O que aconteceu?",
-                ["Entrada", "Saída"],
-                format_func=lambda t: "➕ Comprei / Entrou" if t == "Entrada" else "➖ Usei / Saiu",
-                key="mov_tipo",
-            )
+            tipo_mov = c1.selectbox("Tipo", ["Entrada", "Saída"], key="mov_tipo")
             qtd_mov = float(
                 c2.number_input(
                     f"Quantidade ({ins_sel['unidade']})",
@@ -935,11 +1042,9 @@ def _render_estoque_alertas(db_path: Path) -> None:
                 )
             )
             obs_mov = st.text_input(
-                "Anotação (opcional)",
-                placeholder="Ex.: Compra rolo novo na loja",
-                key="mov_obs",
+                "Observação", placeholder="Ex.: Reposição fornecedor", key="mov_obs"
             )
-            if st.button("Salvar movimentação", type="primary", key="mov_btn"):
+            if st.button("Registrar movimentação", type="primary", key="mov_btn"):
                 try:
                     novo_saldo = registrar_movimentacao_insumo(
                         db_path,
@@ -949,7 +1054,7 @@ def _render_estoque_alertas(db_path: Path) -> None:
                         observacao=obs_mov,
                     )
                     _flash_set(
-                        f"{tipo_mov} registrada! Novo saldo de {ins_sel['nome']}: "
+                        f"{tipo_mov} registrada. Saldo atual de {ins_sel['nome']}: "
                         f"{novo_saldo:.0f} {ins_sel['unidade']}."
                     )
                     st.rerun()
@@ -959,20 +1064,20 @@ def _render_estoque_alertas(db_path: Path) -> None:
     with sub_novo:
         with st.form("form_novo_insumo", clear_on_submit=True):
             n1, n2, n3 = st.columns([2, 1, 1])
-            nome_ins = n1.text_input("Nome do material *", placeholder="Ex.: Filamento PLA Verde")
-            cat_ins = n2.text_input("Tipo *", value="Filamento")
-            un_ins = n3.selectbox("Medida *", list(UNIDADES_INSUMO))
+            nome_ins = n1.text_input("Nome *", placeholder="Ex.: Filamento PLA Cinza")
+            cat_ins = n2.text_input("Categoria *", value="Filamento")
+            un_ins = n3.selectbox("Unidade *", list(UNIDADES_INSUMO))
             n4, n5, n6 = st.columns(3)
-            qtd_ini = float(n4.number_input("Quanto tem hoje?", min_value=0.0, value=0.0))
-            min_ins = float(n5.number_input("Avisar quando baixar de:", min_value=0.0, value=500.0))
+            qtd_ini = float(n4.number_input("Saldo inicial", min_value=0.0, value=0.0))
+            min_ins = float(n5.number_input("Estoque mínimo", min_value=0.0, value=500.0))
             custo_ins = float(
                 n6.number_input(
-                    "Preço (R$/kg para g; R$/ml ou R$/un)",
+                    "Custo ref. (R$/kg, R$/ml ou R$/un)",
                     min_value=0.0,
                     value=110.0,
                 )
             )
-            submit_ins = st.form_submit_button("Cadastrar material", type="primary")
+            submit_ins = st.form_submit_button("Cadastrar insumo", type="primary")
         if submit_ins:
             try:
                 criar_insumo(
@@ -984,35 +1089,35 @@ def _render_estoque_alertas(db_path: Path) -> None:
                     estoque_minimo=min_ins,
                     custo_unitario=custo_ins,
                 )
-                _flash_set(f"Material '{nome_ins}' cadastrado com sucesso!")
+                _flash_set(f"Insumo '{nome_ins}' cadastrado.")
                 st.rerun()
             except Exception as exc:
                 st.error(f"Não foi possível cadastrar: {exc}")
 
     with sub_cfg:
         if not insumos_lista:
-            st.info("Nenhum material cadastrado.")
+            st.info("Nenhum insumo cadastrado.")
         else:
             mapa_cfg = {f"{i['nome']} ({i['unidade']})": i for i in insumos_lista}
-            sel_cfg_lbl = st.selectbox("Escolher material", list(mapa_cfg.keys()), key="cfg_ins")
+            sel_cfg_lbl = st.selectbox("Insumo", list(mapa_cfg.keys()), key="cfg_ins")
             ins_cfg = mapa_cfg[sel_cfg_lbl]
             with st.form(f"form_cfg_ins_{ins_cfg['id']}"):
                 cc1, cc2 = st.columns(2)
                 novo_min = float(
                     cc1.number_input(
-                        f"Avisar quando baixar de ({ins_cfg['unidade']})",
+                        f"Estoque mínimo ({ins_cfg['unidade']})",
                         min_value=0.0,
                         value=float(ins_cfg["estoque_minimo"]),
                     )
                 )
                 novo_custo = float(
                     cc2.number_input(
-                        "Preço de referência (R$)",
+                        "Custo de referência (R$)",
                         min_value=0.0,
                         value=float(ins_cfg["custo_unitario"]),
                     )
                 )
-                salvar_cfg = st.form_submit_button("Salvar alterações", type="primary")
+                salvar_cfg = st.form_submit_button("Salvar parâmetros", type="primary")
             if salvar_cfg:
                 try:
                     atualizar_parametros_insumo(
@@ -1044,12 +1149,12 @@ def _render_estoque_alertas(db_path: Path) -> None:
                 ].rename(
                     columns={
                         "data": "Data",
-                        "insumo_nome": "Material",
+                        "insumo_nome": "Insumo",
                         "tipo": "Tipo",
                         "quantidade": "Quantidade",
                         "unidade": "Unid.",
-                        "pedido_id": "Pedido #",
-                        "observacao": "Anotação",
+                        "pedido_id": "Pedido",
+                        "observacao": "Observação",
                     }
                 ),
                 hide_index=True,
@@ -1058,22 +1163,19 @@ def _render_estoque_alertas(db_path: Path) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Aba 4 — Relatórios e Exportação
+# Aba 4 — Relatórios
 # ---------------------------------------------------------------------------
 
 
 def _render_relatorios(db_path: Path) -> None:
-    st.title("📑 Relatórios e Planilhas")
-    st.markdown(
-        '<p class="p3d-section-hint">'
-        "Baixe tudo pronto para abrir no Excel ou enviar por WhatsApp / e-mail."
-        "</p>",
-        unsafe_allow_html=True,
+    _cabecalho(
+        "Relatórios",
+        "Exportação de pedidos, resumo financeiro mensal e posição de estoque.",
     )
 
     df_pedidos, df_insumos, df_mov = carregar_dataframes(db_path)
 
-    with st.expander("🔎 Escolher período (opcional — padrão mostra tudo)", expanded=False):
+    with st.expander("Filtros de período e status", expanded=False):
         c1, c2, c3 = st.columns([1, 1, 2])
         if not df_pedidos.empty:
             min_d = date.fromisoformat(str(df_pedidos["data_pedido"].min()))
@@ -1082,17 +1184,17 @@ def _render_relatorios(db_path: Path) -> None:
             min_d = date.today() - timedelta(days=60)
             max_d = date.today()
 
-        d_ini = c1.date_input("De", value=min_d, format="DD/MM/YYYY", key="rel_ini")
-        d_fim = c2.date_input("Até", value=max_d, format="DD/MM/YYYY", key="rel_fim")
+        d_ini = c1.date_input("Data inicial", value=min_d, format="DD/MM/YYYY", key="rel_ini")
+        d_fim = c2.date_input("Data final", value=max_d, format="DD/MM/YYYY", key="rel_fim")
         st_sel = c3.multiselect(
-            "Etapas incluídas",
+            "Status",
             options=list(STATUS_PEDIDOS),
             default=list(STATUS_PEDIDOS),
             key="rel_status",
         )
 
     if d_ini > d_fim:
-        st.warning("A data inicial não pode ser depois da data final.")
+        st.warning("A data inicial não pode ser posterior à data final.")
         return
 
     df_ped_f = filtrar_pedidos(
@@ -1109,47 +1211,62 @@ def _render_relatorios(db_path: Path) -> None:
 
     b1, b2, b3 = st.columns(3)
     with b1, st.container(border=True):
-        st.markdown("**📊 Planilha Completa (Excel)**")
-        st.caption("4 abas prontas: resumo do mês, pedidos, estoque e histórico.")
+        st.markdown('<div class="p3d-val">Relatório completo (.xlsx)</div>', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="p3d-meta" style="margin-bottom:10px;">'
+            "Resumo mensal, pedidos, estoque e movimentações.</div>",
+            unsafe_allow_html=True,
+        )
         st.download_button(
-            "⬇️ Baixar Excel (.xlsx)",
+            "Baixar Excel",
             data=excel_bytes,
             file_name="gestao_paula3d_relatorio.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             type="primary",
-            use_container_width=True,
+            width="stretch",
         )
     with b2, st.container(border=True):
-        st.markdown("**📦 Lista de Pedidos (CSV)**")
-        st.caption(f"{len(df_ped_f)} pedido(s) do período escolhido.")
+        st.markdown('<div class="p3d-val">Base de pedidos (.csv)</div>', unsafe_allow_html=True)
+        st.markdown(
+            f'<div class="p3d-meta" style="margin-bottom:10px;">'
+            f"{len(df_ped_f)} registro(s) no recorte selecionado.</div>",
+            unsafe_allow_html=True,
+        )
         st.download_button(
-            "⬇️ Baixar Pedidos (.csv)",
+            "Baixar CSV de pedidos",
             data=csv_pedidos,
             file_name="gestao_paula3d_pedidos.csv",
             mime="text/csv",
-            use_container_width=True,
+            width="stretch",
         )
     with b3, st.container(border=True):
-        st.markdown("**💰 Resumo por Mês (CSV)**")
-        st.caption("Total vendido, custos e lucro mês a mês.")
+        st.markdown('<div class="p3d-val">Resumo financeiro (.csv)</div>', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="p3d-meta" style="margin-bottom:10px;">'
+            "Receita, custos e lucro consolidados por mês.</div>",
+            unsafe_allow_html=True,
+        )
         st.download_button(
-            "⬇️ Baixar Resumo (.csv)",
+            "Baixar CSV mensal",
             data=csv_resumo,
             file_name="gestao_paula3d_resumo_financeiro.csv",
             mime="text/csv",
-            use_container_width=True,
+            width="stretch",
         )
 
     st.divider()
-    st.subheader("Prévia: Resumo por mês")
+    st.markdown('<p class="p3d-section-title">Resumo financeiro mensal</p>', unsafe_allow_html=True)
     if df_resumo.empty:
-        st.info("Sem dados no período escolhido.")
+        st.info("Sem dados no período selecionado.")
     else:
         st.dataframe(df_resumo, hide_index=True, width="stretch")
 
-    st.subheader(f"Prévia: Pedidos ({len(df_ped_f)})")
+    st.markdown(
+        f'<p class="p3d-section-title">Pedidos no recorte ({len(df_ped_f)})</p>',
+        unsafe_allow_html=True,
+    )
     if df_ped_f.empty:
-        st.info("Nenhum pedido no período escolhido.")
+        st.info("Nenhum pedido no período selecionado.")
     else:
         st.dataframe(
             df_ped_f[
@@ -1167,12 +1284,12 @@ def _render_relatorios(db_path: Path) -> None:
                 ]
             ].rename(
                 columns={
-                    "id": "#",
+                    "id": "ID",
                     "data_pedido": "Data",
                     "cliente": "Cliente",
                     "produto": "Produto",
-                    "status": "Etapa",
-                    "consumo_gramas": "Peso (g)",
+                    "status": "Status",
+                    "consumo_gramas": "Consumo (g)",
                     "custo_producao": "Custo (R$)",
                     "preco_venda": "Venda (R$)",
                     "lucro_liquido": "Lucro (R$)",
@@ -1185,30 +1302,47 @@ def _render_relatorios(db_path: Path) -> None:
 
 
 def main() -> None:
-    st.set_page_config(page_title="Gestão Paula 3D", page_icon="🖨️", layout="wide")
+    st.set_page_config(page_title="Gestão Paula 3D", layout="wide")
     _injetar_estilo()
     db_path = _inicializar_banco()
 
-    # Aplica navegação pendente vinda dos botões de atalho antes de criar o widget
     destino = st.session_state.pop("nav_aba_destino", None)
     if destino in ABAS:
         st.session_state["nav_aba"] = destino
 
     with st.sidebar:
-        st.markdown("## 🖨️ Gestão Paula 3D")
-        st.caption("Controle simples do seu ateliê 3D")
-        aba = st.radio("Menu", list(ABAS), index=0, key="nav_aba")
+        st.markdown(
+            '<p class="p3d-brand">Paula 3D</p>'
+            '<p class="p3d-brand-sub">Operações e Controle</p>',
+            unsafe_allow_html=True,
+        )
+        aba = st.radio(
+            "Navegação",
+            list(ABAS),
+            index=0,
+            key="nav_aba",
+            label_visibility="collapsed",
+        )
         st.divider()
         criticos_side = listar_insumos_criticos(db_path)
         if criticos_side:
-            st.error(f"⚠️ {len(criticos_side)} material(is) acabando")
+            st.markdown(
+                f'<div class="p3d-alert" style="padding:8px 10px;font-size:0.8rem;">'
+                f"<strong>{len(criticos_side)}</strong> insumo(s) em nível crítico</div>",
+                unsafe_allow_html=True,
+            )
         else:
-            st.success("🟢 Estoque em dia")
-        with st.expander("Opções de demonstração", expanded=False):
-            st.caption("Recarregar substitui os dados atuais por 2 meses de exemplo.")
-            if st.button("Recarregar dados demo (2 meses)", key="btn_reset_demo"):
+            st.markdown(
+                '<div class="p3d-ok-strip" style="padding:8px 10px;font-size:0.8rem;">'
+                "Estoque normal</div>",
+                unsafe_allow_html=True,
+            )
+        st.markdown("<div style='height:8px'></div>", unsafe_allow_html=True)
+        with st.expander("Dados de demonstração", expanded=False):
+            st.caption("Substitui a base atual pelos dados fictícios de 2 meses.")
+            if st.button("Restaurar base demo", key="btn_reset_demo"):
                 popular_banco_demo(db_path, limpar_antes=True)
-                _flash_set("Banco recarregado com 2 meses de dados de exemplo!")
+                _flash_set("Base de demonstração restaurada.")
                 st.rerun()
 
     _flash_show()

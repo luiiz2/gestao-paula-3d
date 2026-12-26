@@ -1,4 +1,4 @@
-# 🖨️ Gestão Paula 3D
+# Gestão Paula 3D
 
 Sistema web enxuto focado em **dados, BI e automação** para gerenciar uma operação de impressão
 3D sob encomenda (colecionáveis, chaveiros e peças personalizadas pintadas à mão).
@@ -60,17 +60,16 @@ flowchart LR
 
 ## Funcionalidades por Aba
 
-1. **📊 Dashboard de BI:** banner de alerta quando há insumos abaixo do mínimo, filtros por
-   período/status, 5 KPIs (`Faturamento Total`, `Lucro Líquido`, `Margem Média (%)`,
-   `Filamento Consumido (kg)`, `Pedidos em Aberto`) e 3 gráficos Plotly Express.
-2. **📦 Gestão de Pedidos:** cadastro com cálculo automático em tempo real de custo do filamento,
-   lucro e margem; tabela interativa (`st.data_editor`) para mudar status com **baixa automática
-   e atômica** do filamento ao entrar em `Fila de Impressão` ou `Pronto` (apenas uma vez por
-   pedido, bloqueando saldo insuficiente).
-3. **🧪 Estoque e Alertas:** destaque visual **vermelho** (Crítico) e **amarelo** (Atenção),
-   reposição/saída manual, cadastro/edição de insumos, histórico de movimentações e botão
-   **Verificar e Disparar Alertas WhatsApp** com exibição completa do log/payload.
-4. **📑 Relatórios:** pré-visualização filtrada e download em memória de **Excel (`.xlsx`)**
+1. **Visão Geral:** alerta de estoque mínimo, filtros por período/status, 5 KPIs
+   (`Faturamento`, `Lucro líquido`, `Margem média`, `Filamento consumido`, `Pedidos em aberto`),
+   próximas entregas e 3 gráficos executivos.
+2. **Pedidos:** cadastro com cálculo automático em tempo real de custo, lucro e margem; cards
+   com avanço rápido de status e edição em lote (`st.data_editor`) com **baixa automática e
+   atômica** do filamento ao iniciar impressão ou marcar como pronto.
+3. **Estoque e Alertas:** status visual **Crítico** (vermelho), **Atenção** (amarelo) e **Normal**
+   (verde), reposição/saída manual, cadastro/parâmetros, histórico e botão **Verificar e disparar
+   alertas WhatsApp** com registro completo do disparo.
+4. **Relatórios:** pré-visualização filtrada e download em memória de **Excel (`.xlsx`)**
    estilizado (4 abas) e **CSV** (base de pedidos e resumo financeiro mensal).
 
 ## Prints Sugeridos para o Portfólio
