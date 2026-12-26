@@ -1,0 +1,19 @@
+{
+  "name": "Paula3D",
+  "dataColors": [
+    "#1E3A5F",
+    "#0B6E4F",
+    "#B42318",
+    "#B54708",
+    "#1D4ED8",
+    "#64748B",
+    "#8B5CF6",
+    "#14B8A6"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#111827",
+  "tableAccent": "#1E3A5F",
+  "good": "#0B6E4F",
+  "neutral": "#B54708",
+  "bad": "#B42318"
+}

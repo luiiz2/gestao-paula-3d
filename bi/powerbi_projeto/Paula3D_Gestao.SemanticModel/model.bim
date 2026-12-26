@@ -1,0 +1,1219 @@
+{
+  "name": "SemanticModel",
+  "compatibilityLevel": 1567,
+  "model": {
+    "culture": "pt-BR",
+    "dataAccessOptions": {
+      "legacyRedirects": true,
+      "returnErrorValuesAsNull": true
+    },
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "sourceQueryCulture": "pt-BR",
+    "expressions": [
+      {
+        "name": "PastaDataset",
+        "kind": "m",
+        "expression": [
+          "\"C:\\Caminho\\Para\\sample_data\\bi_synthetic\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+        ],
+        "annotations": [
+          {
+            "name": "PBI_NavigationStepName",
+            "value": "Navigation"
+          },
+          {
+            "name": "PBI_ResultType",
+            "value": "Text"
+          }
+        ]
+      }
+    ],
+    "tables": [
+      {
+        "name": "DimData",
+        "columns": [
+          {
+            "name": "date_key",
+            "sourceColumn": "date_key",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "date_iso",
+            "sourceColumn": "date_iso",
+            "dataType": "dateTime",
+            "formatString": "yyyy-MM-dd",
+            "annotations": [
+              {
+                "name": "UnderlyingDateTimeDataType",
+                "value": "Date"
+              }
+            ],
+            "isKey": true
+          },
+          {
+            "name": "year",
+            "sourceColumn": "year",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "quarter",
+            "sourceColumn": "quarter",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "month",
+            "sourceColumn": "month",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "month_name_pt",
+            "sourceColumn": "month_name_pt",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "year_month",
+            "sourceColumn": "year_month",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "day",
+            "sourceColumn": "day",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "day_of_week",
+            "sourceColumn": "day_of_week",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "day_name_pt",
+            "sourceColumn": "day_name_pt",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "is_weekend",
+            "sourceColumn": "is_weekend",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "DimData",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = Csv.Document(",
+                "        File.Contents(PastaDataset & \"\\DimData.csv\"),",
+                "        [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]",
+                "    ),",
+                "    Cabecalhos = Table.PromoteHeaders(Fonte, [PromoteAllScalars=true]),",
+                "    Tipos = Table.TransformColumnTypes(",
+                "        Cabecalhos,",
+                "        {",
+                "            {\"date_key\", Int64.Type},",
+                "            {\"date_iso\", type date},",
+                "            {\"year\", Int64.Type},",
+                "            {\"quarter\", Int64.Type},",
+                "            {\"month\", Int64.Type},",
+                "            {\"month_name_pt\", type text},",
+                "            {\"year_month\", type text},",
+                "            {\"day\", Int64.Type},",
+                "            {\"day_of_week\", Int64.Type},",
+                "            {\"day_name_pt\", type text},",
+                "            {\"is_weekend\", Int64.Type}",
+                "        },",
+                "        \"en-US\"",
+                "    )",
+                "in",
+                "    Tipos"
+              ]
+            }
+          }
+        ],
+        "annotations": [
+          {
+            "name": "PBI_NavigationStepName",
+            "value": "Navigation"
+          },
+          {
+            "name": "PBI_ResultType",
+            "value": "Table"
+          }
+        ],
+        "dataCategory": "Time"
+      },
+      {
+        "name": "DimMaterial",
+        "columns": [
+          {
+            "name": "material_key",
+            "sourceColumn": "material_key",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "name",
+            "sourceColumn": "name",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "category",
+            "sourceColumn": "category",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "unit",
+            "sourceColumn": "unit",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "min_qty_milli",
+            "sourceColumn": "min_qty_milli",
+            "dataType": "int64",
+            "formatString": "0"
+          },
+          {
+            "name": "min_qty_unit",
+            "sourceColumn": "min_qty_unit",
+            "dataType": "double",
+            "formatString": "#,0.##",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "reference_unit_cost_cents",
+            "sourceColumn": "reference_unit_cost_cents",
+            "dataType": "int64",
+            "formatString": "0"
+          },
+          {
+            "name": "reference_unit_cost_brl",
+            "sourceColumn": "reference_unit_cost_brl",
+            "dataType": "decimal",
+            "formatString": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "active",
+            "sourceColumn": "active",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "DimMaterial",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = Csv.Document(",
+                "        File.Contents(PastaDataset & \"\\DimMaterial.csv\"),",
+                "        [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]",
+                "    ),",
+                "    Cabecalhos = Table.PromoteHeaders(Fonte, [PromoteAllScalars=true]),",
+                "    Tipos = Table.TransformColumnTypes(",
+                "        Cabecalhos,",
+                "        {",
+                "            {\"material_key\", Int64.Type},",
+                "            {\"name\", type text},",
+                "            {\"category\", type text},",
+                "            {\"unit\", type text},",
+                "            {\"min_qty_milli\", Int64.Type},",
+                "            {\"min_qty_unit\", type number},",
+                "            {\"reference_unit_cost_cents\", Int64.Type},",
+                "            {\"reference_unit_cost_brl\", Currency.Type},",
+                "            {\"active\", Int64.Type}",
+                "        },",
+                "        \"en-US\"",
+                "    )",
+                "in",
+                "    Tipos"
+              ]
+            }
+          }
+        ],
+        "annotations": [
+          {
+            "name": "PBI_NavigationStepName",
+            "value": "Navigation"
+          },
+          {
+            "name": "PBI_ResultType",
+            "value": "Table"
+          }
+        ]
+      },
+      {
+        "name": "DimProduto",
+        "columns": [
+          {
+            "name": "product_key",
+            "sourceColumn": "product_key",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "standardized_description",
+            "sourceColumn": "standardized_description",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "item_occurrences",
+            "sourceColumn": "item_occurrences",
+            "dataType": "int64",
+            "formatString": "0"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "DimProduto",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = Csv.Document(",
+                "        File.Contents(PastaDataset & \"\\DimProduto.csv\"),",
+                "        [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]",
+                "    ),",
+                "    Cabecalhos = Table.PromoteHeaders(Fonte, [PromoteAllScalars=true]),",
+                "    Tipos = Table.TransformColumnTypes(",
+                "        Cabecalhos,",
+                "        {",
+                "            {\"product_key\", Int64.Type},",
+                "            {\"standardized_description\", type text},",
+                "            {\"item_occurrences\", Int64.Type}",
+                "        },",
+                "        \"en-US\"",
+                "    )",
+                "in",
+                "    Tipos"
+              ]
+            }
+          }
+        ],
+        "annotations": [
+          {
+            "name": "PBI_NavigationStepName",
+            "value": "Navigation"
+          },
+          {
+            "name": "PBI_ResultType",
+            "value": "Table"
+          }
+        ]
+      },
+      {
+        "name": "FatoPedidoItem",
+        "columns": [
+          {
+            "name": "order_item_id",
+            "sourceColumn": "order_item_id",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "order_id",
+            "sourceColumn": "order_id",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "customer_key",
+            "sourceColumn": "customer_key",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "product_key",
+            "sourceColumn": "product_key",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "ordered_date_key",
+            "sourceColumn": "ordered_date_key",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "confirmed_date_key",
+            "sourceColumn": "confirmed_date_key",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "due_date_key",
+            "sourceColumn": "due_date_key",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "current_stage",
+            "sourceColumn": "current_stage",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "stage_label_pt",
+            "sourceColumn": "stage_label_pt",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "is_quote",
+            "sourceColumn": "is_quote",
+            "dataType": "int64",
+            "formatString": "0"
+          },
+          {
+            "name": "is_confirmed_effective",
+            "sourceColumn": "is_confirmed_effective",
+            "dataType": "int64",
+            "formatString": "0"
+          },
+          {
+            "name": "was_confirmed",
+            "sourceColumn": "was_confirmed",
+            "dataType": "int64",
+            "formatString": "0"
+          },
+          {
+            "name": "is_cancelled",
+            "sourceColumn": "is_cancelled",
+            "dataType": "int64",
+            "formatString": "0"
+          },
+          {
+            "name": "is_delivered",
+            "sourceColumn": "is_delivered",
+            "dataType": "int64",
+            "formatString": "0"
+          },
+          {
+            "name": "is_first_item_of_order",
+            "sourceColumn": "is_first_item_of_order",
+            "dataType": "int64",
+            "formatString": "0"
+          },
+          {
+            "name": "quantity",
+            "sourceColumn": "quantity",
+            "dataType": "int64",
+            "formatString": "0"
+          },
+          {
+            "name": "line_total_cents",
+            "sourceColumn": "line_total_cents",
+            "dataType": "int64",
+            "formatString": "0"
+          },
+          {
+            "name": "line_total_brl",
+            "sourceColumn": "line_total_brl",
+            "dataType": "decimal",
+            "formatString": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00"
+          },
+          {
+            "name": "cost_base_cents",
+            "sourceColumn": "cost_base_cents",
+            "dataType": "int64",
+            "formatString": "0"
+          },
+          {
+            "name": "cost_base_brl",
+            "sourceColumn": "cost_base_brl",
+            "dataType": "decimal",
+            "formatString": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00"
+          },
+          {
+            "name": "variable_rate_bps",
+            "sourceColumn": "variable_rate_bps",
+            "dataType": "int64",
+            "formatString": "0"
+          },
+          {
+            "name": "estimated_fee_cents",
+            "sourceColumn": "estimated_fee_cents",
+            "dataType": "int64",
+            "formatString": "0"
+          },
+          {
+            "name": "estimated_fee_brl",
+            "sourceColumn": "estimated_fee_brl",
+            "dataType": "decimal",
+            "formatString": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00"
+          },
+          {
+            "name": "estimated_contribution_cents",
+            "sourceColumn": "estimated_contribution_cents",
+            "dataType": "int64",
+            "formatString": "0"
+          },
+          {
+            "name": "estimated_contribution_brl",
+            "sourceColumn": "estimated_contribution_brl",
+            "dataType": "decimal",
+            "formatString": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "FatoPedidoItem",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = Csv.Document(",
+                "        File.Contents(PastaDataset & \"\\FatoPedidoItem.csv\"),",
+                "        [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]",
+                "    ),",
+                "    Cabecalhos = Table.PromoteHeaders(Fonte, [PromoteAllScalars=true]),",
+                "    Tipos = Table.TransformColumnTypes(",
+                "        Cabecalhos,",
+                "        {",
+                "            {\"order_item_id\", Int64.Type},",
+                "            {\"order_id\", Int64.Type},",
+                "            {\"customer_key\", type text},",
+                "            {\"product_key\", Int64.Type},",
+                "            {\"ordered_date_key\", Int64.Type},",
+                "            {\"confirmed_date_key\", Int64.Type},",
+                "            {\"due_date_key\", Int64.Type},",
+                "            {\"current_stage\", type text},",
+                "            {\"stage_label_pt\", type text},",
+                "            {\"is_quote\", Int64.Type},",
+                "            {\"is_confirmed_effective\", Int64.Type},",
+                "            {\"was_confirmed\", Int64.Type},",
+                "            {\"is_cancelled\", Int64.Type},",
+                "            {\"is_delivered\", Int64.Type},",
+                "            {\"is_first_item_of_order\", Int64.Type},",
+                "            {\"quantity\", Int64.Type},",
+                "            {\"line_total_cents\", Int64.Type},",
+                "            {\"line_total_brl\", Currency.Type},",
+                "            {\"cost_base_cents\", Int64.Type},",
+                "            {\"cost_base_brl\", Currency.Type},",
+                "            {\"variable_rate_bps\", Int64.Type},",
+                "            {\"estimated_fee_cents\", Int64.Type},",
+                "            {\"estimated_fee_brl\", Currency.Type},",
+                "            {\"estimated_contribution_cents\", Int64.Type},",
+                "            {\"estimated_contribution_brl\", Currency.Type}",
+                "        },",
+                "        \"en-US\"",
+                "    )",
+                "in",
+                "    Tipos"
+              ]
+            }
+          }
+        ],
+        "annotations": [
+          {
+            "name": "PBI_NavigationStepName",
+            "value": "Navigation"
+          },
+          {
+            "name": "PBI_ResultType",
+            "value": "Table"
+          }
+        ]
+      },
+      {
+        "name": "FatoPagamento",
+        "columns": [
+          {
+            "name": "payment_id",
+            "sourceColumn": "payment_id",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "order_id",
+            "sourceColumn": "order_id",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "customer_key",
+            "sourceColumn": "customer_key",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "occurred_date_key",
+            "sourceColumn": "occurred_date_key",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "order_stage",
+            "sourceColumn": "order_stage",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "kind",
+            "sourceColumn": "kind",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "kind_label_pt",
+            "sourceColumn": "kind_label_pt",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "method",
+            "sourceColumn": "method",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "amount_cents",
+            "sourceColumn": "amount_cents",
+            "dataType": "int64",
+            "formatString": "0"
+          },
+          {
+            "name": "signed_amount_cents",
+            "sourceColumn": "signed_amount_cents",
+            "dataType": "int64",
+            "formatString": "0"
+          },
+          {
+            "name": "signed_amount_brl",
+            "sourceColumn": "signed_amount_brl",
+            "dataType": "decimal",
+            "formatString": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "FatoPagamento",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = Csv.Document(",
+                "        File.Contents(PastaDataset & \"\\FatoPagamento.csv\"),",
+                "        [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]",
+                "    ),",
+                "    Cabecalhos = Table.PromoteHeaders(Fonte, [PromoteAllScalars=true]),",
+                "    Tipos = Table.TransformColumnTypes(",
+                "        Cabecalhos,",
+                "        {",
+                "            {\"payment_id\", Int64.Type},",
+                "            {\"order_id\", Int64.Type},",
+                "            {\"customer_key\", type text},",
+                "            {\"occurred_date_key\", Int64.Type},",
+                "            {\"order_stage\", type text},",
+                "            {\"kind\", type text},",
+                "            {\"kind_label_pt\", type text},",
+                "            {\"method\", type text},",
+                "            {\"amount_cents\", Int64.Type},",
+                "            {\"signed_amount_cents\", Int64.Type},",
+                "            {\"signed_amount_brl\", Currency.Type}",
+                "        },",
+                "        \"en-US\"",
+                "    )",
+                "in",
+                "    Tipos"
+              ]
+            }
+          }
+        ],
+        "annotations": [
+          {
+            "name": "PBI_NavigationStepName",
+            "value": "Navigation"
+          },
+          {
+            "name": "PBI_ResultType",
+            "value": "Table"
+          }
+        ]
+      },
+      {
+        "name": "FatoDespesa",
+        "columns": [
+          {
+            "name": "expense_id",
+            "sourceColumn": "expense_id",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "order_id",
+            "sourceColumn": "order_id",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "paid_date_key",
+            "sourceColumn": "paid_date_key",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "category",
+            "sourceColumn": "category",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "description",
+            "sourceColumn": "description",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "amount_cents",
+            "sourceColumn": "amount_cents",
+            "dataType": "int64",
+            "formatString": "0"
+          },
+          {
+            "name": "amount_brl",
+            "sourceColumn": "amount_brl",
+            "dataType": "decimal",
+            "formatString": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "FatoDespesa",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = Csv.Document(",
+                "        File.Contents(PastaDataset & \"\\FatoDespesa.csv\"),",
+                "        [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]",
+                "    ),",
+                "    Cabecalhos = Table.PromoteHeaders(Fonte, [PromoteAllScalars=true]),",
+                "    Tipos = Table.TransformColumnTypes(",
+                "        Cabecalhos,",
+                "        {",
+                "            {\"expense_id\", Int64.Type},",
+                "            {\"order_id\", Int64.Type},",
+                "            {\"paid_date_key\", Int64.Type},",
+                "            {\"category\", type text},",
+                "            {\"description\", type text},",
+                "            {\"amount_cents\", Int64.Type},",
+                "            {\"amount_brl\", Currency.Type}",
+                "        },",
+                "        \"en-US\"",
+                "    )",
+                "in",
+                "    Tipos"
+              ]
+            }
+          }
+        ],
+        "annotations": [
+          {
+            "name": "PBI_NavigationStepName",
+            "value": "Navigation"
+          },
+          {
+            "name": "PBI_ResultType",
+            "value": "Table"
+          }
+        ]
+      },
+      {
+        "name": "FatoEstoque",
+        "columns": [
+          {
+            "name": "movement_id",
+            "sourceColumn": "movement_id",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "material_key",
+            "sourceColumn": "material_key",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "order_item_id",
+            "sourceColumn": "order_item_id",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "occurred_date_key",
+            "sourceColumn": "occurred_date_key",
+            "dataType": "int64",
+            "formatString": "0",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "kind",
+            "sourceColumn": "kind",
+            "dataType": "string",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "signed_qty_milli",
+            "sourceColumn": "signed_qty_milli",
+            "dataType": "int64",
+            "formatString": "0"
+          },
+          {
+            "name": "signed_qty_unit",
+            "sourceColumn": "signed_qty_unit",
+            "dataType": "double",
+            "formatString": "#,0.##"
+          },
+          {
+            "name": "unit_cost_cents",
+            "sourceColumn": "unit_cost_cents",
+            "dataType": "int64",
+            "formatString": "0"
+          },
+          {
+            "name": "unit_cost_brl",
+            "sourceColumn": "unit_cost_brl",
+            "dataType": "decimal",
+            "formatString": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "FatoEstoque",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = Csv.Document(",
+                "        File.Contents(PastaDataset & \"\\FatoEstoque.csv\"),",
+                "        [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]",
+                "    ),",
+                "    Cabecalhos = Table.PromoteHeaders(Fonte, [PromoteAllScalars=true]),",
+                "    Tipos = Table.TransformColumnTypes(",
+                "        Cabecalhos,",
+                "        {",
+                "            {\"movement_id\", Int64.Type},",
+                "            {\"material_key\", Int64.Type},",
+                "            {\"order_item_id\", Int64.Type},",
+                "            {\"occurred_date_key\", Int64.Type},",
+                "            {\"kind\", type text},",
+                "            {\"signed_qty_milli\", Int64.Type},",
+                "            {\"signed_qty_unit\", type number},",
+                "            {\"unit_cost_cents\", Int64.Type},",
+                "            {\"unit_cost_brl\", Currency.Type}",
+                "        },",
+                "        \"en-US\"",
+                "    )",
+                "in",
+                "    Tipos"
+              ]
+            }
+          }
+        ],
+        "annotations": [
+          {
+            "name": "PBI_NavigationStepName",
+            "value": "Navigation"
+          },
+          {
+            "name": "PBI_ResultType",
+            "value": "Table"
+          }
+        ]
+      },
+      {
+        "name": "_Medidas",
+        "columns": [
+          {
+            "name": "Coluna",
+            "dataType": "string",
+            "isHidden": true,
+            "sourceColumn": "Coluna",
+            "summarizeBy": "none"
+          }
+        ],
+        "measures": [
+          {
+            "name": "Valor Contratado (BRL)",
+            "expression": [
+              "CALCULATE (",
+              "    SUM ( FatoPedidoItem[line_total_brl] ),",
+              "    FatoPedidoItem[is_confirmed_effective] = 1",
+              ")"
+            ],
+            "formatString": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00",
+            "displayFolder": "1. Regime de Pedidos Confirmados"
+          },
+          {
+            "name": "Custo Base Estimado (BRL)",
+            "expression": [
+              "CALCULATE (",
+              "    SUM ( FatoPedidoItem[cost_base_brl] ),",
+              "    FatoPedidoItem[is_confirmed_effective] = 1",
+              ")"
+            ],
+            "formatString": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00",
+            "displayFolder": "1. Regime de Pedidos Confirmados"
+          },
+          {
+            "name": "Taxas Variáveis Estimadas (BRL)",
+            "expression": [
+              "CALCULATE (",
+              "    SUM ( FatoPedidoItem[estimated_fee_brl] ),",
+              "    FatoPedidoItem[is_confirmed_effective] = 1",
+              ")"
+            ],
+            "formatString": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00",
+            "displayFolder": "1. Regime de Pedidos Confirmados"
+          },
+          {
+            "name": "Contribuição Estimada (BRL)",
+            "expression": [
+              "CALCULATE (",
+              "    SUM ( FatoPedidoItem[estimated_contribution_brl] ),",
+              "    FatoPedidoItem[is_confirmed_effective] = 1",
+              ")"
+            ],
+            "formatString": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00",
+            "displayFolder": "1. Regime de Pedidos Confirmados"
+          },
+          {
+            "name": "Margem Estimada %",
+            "expression": [
+              "DIVIDE (",
+              "    [Contribuição Estimada (BRL)],",
+              "    [Valor Contratado (BRL)]",
+              ")"
+            ],
+            "formatString": "0.0%",
+            "displayFolder": "1. Regime de Pedidos Confirmados"
+          },
+          {
+            "name": "Pedidos Confirmados (Efetivos)",
+            "expression": [
+              "CALCULATE (",
+              "    SUM ( FatoPedidoItem[is_first_item_of_order] ),",
+              "    FatoPedidoItem[is_confirmed_effective] = 1",
+              ")"
+            ],
+            "formatString": "0",
+            "displayFolder": "1. Regime de Pedidos Confirmados"
+          },
+          {
+            "name": "Orçamentos Criados (por Data do Orçamento)",
+            "expression": [
+              "CALCULATE (",
+              "    SUM ( FatoPedidoItem[is_first_item_of_order] ),",
+              "    USERELATIONSHIP ( DimData[date_key], FatoPedidoItem[ordered_date_key] )",
+              ")"
+            ],
+            "formatString": "0",
+            "displayFolder": "2. Funil e Conversão de Orçamentos"
+          },
+          {
+            "name": "Pedidos Já Confirmados (por Data do Orçamento)",
+            "expression": [
+              "CALCULATE (",
+              "    SUM ( FatoPedidoItem[is_first_item_of_order] ),",
+              "    FatoPedidoItem[was_confirmed] = 1,",
+              "    USERELATIONSHIP ( DimData[date_key], FatoPedidoItem[ordered_date_key] )",
+              ")"
+            ],
+            "formatString": "0",
+            "displayFolder": "2. Funil e Conversão de Orçamentos"
+          },
+          {
+            "name": "Taxa de Conversão de Orçamentos %",
+            "expression": [
+              "DIVIDE (",
+              "    [Pedidos Já Confirmados (por Data do Orçamento)],",
+              "    [Orçamentos Criados (por Data do Orçamento)]",
+              ")"
+            ],
+            "formatString": "0.0%",
+            "displayFolder": "2. Funil e Conversão de Orçamentos"
+          },
+          {
+            "name": "Taxa de Conversão Efetiva %",
+            "expression": [
+              "DIVIDE (",
+              "    CALCULATE (",
+              "        SUM ( FatoPedidoItem[is_first_item_of_order] ),",
+              "        FatoPedidoItem[is_confirmed_effective] = 1,",
+              "        USERELATIONSHIP ( DimData[date_key], FatoPedidoItem[ordered_date_key] )",
+              "    ),",
+              "    [Orçamentos Criados (por Data do Orçamento)]",
+              ")"
+            ],
+            "formatString": "0.0%",
+            "displayFolder": "2. Funil e Conversão de Orçamentos"
+          },
+          {
+            "name": "Recebimentos Brutos (BRL)",
+            "expression": [
+              "CALCULATE (",
+              "    SUM ( FatoPagamento[amount_cents] ) / 100.0,",
+              "    FatoPagamento[kind] = \"receipt\"",
+              ")"
+            ],
+            "formatString": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00",
+            "displayFolder": "3. Fluxo de Caixa"
+          },
+          {
+            "name": "Estornos (BRL)",
+            "expression": [
+              "CALCULATE (",
+              "    SUM ( FatoPagamento[amount_cents] ) / 100.0,",
+              "    FatoPagamento[kind] = \"refund\"",
+              ")"
+            ],
+            "formatString": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00",
+            "displayFolder": "3. Fluxo de Caixa"
+          },
+          {
+            "name": "Recebimentos Líquidos (BRL)",
+            "expression": [
+              "SUM ( FatoPagamento[signed_amount_brl] )"
+            ],
+            "formatString": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00",
+            "displayFolder": "3. Fluxo de Caixa"
+          },
+          {
+            "name": "Despesas Pagas (BRL)",
+            "expression": [
+              "SUM ( FatoDespesa[amount_brl] )"
+            ],
+            "formatString": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00",
+            "displayFolder": "3. Fluxo de Caixa"
+          },
+          {
+            "name": "Fluxo de Caixa (BRL)",
+            "expression": [
+              "[Recebimentos Líquidos (BRL)] - [Despesas Pagas (BRL)]"
+            ],
+            "formatString": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00",
+            "displayFolder": "3. Fluxo de Caixa"
+          },
+          {
+            "name": "Saldo a Receber (BRL)",
+            "expression": [
+              "SUMX (",
+              "    VALUES ( FatoPedidoItem[order_id] ),",
+              "    VAR OrderStage =",
+              "        CALCULATE ( MAX ( FatoPedidoItem[current_stage] ) )",
+              "    VAR OrderTotal =",
+              "        CALCULATE (",
+              "            SUM ( FatoPedidoItem[line_total_brl] ),",
+              "            ALL ( DimData )",
+              "        )",
+              "    VAR OrderNetReceived =",
+              "        CALCULATE (",
+              "            SUM ( FatoPagamento[signed_amount_brl] ),",
+              "            ALL ( DimData )",
+              "        )",
+              "    RETURN",
+              "        IF (",
+              "            OrderStage IN { \"orcamento\", \"cancelado\" },",
+              "            0,",
+              "            MAX ( 0, OrderTotal - OrderNetReceived )",
+              "        )",
+              ")"
+            ],
+            "formatString": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00",
+            "displayFolder": "4. Pendências Financeiras"
+          },
+          {
+            "name": "Valor Retido em Cancelados (BRL)",
+            "expression": [
+              "SUMX (",
+              "    FILTER (",
+              "        VALUES ( FatoPagamento[order_id] ),",
+              "        CALCULATE ( MAX ( FatoPagamento[order_stage] ) ) = \"cancelado\"",
+              "    ),",
+              "    VAR NetRetained =",
+              "        CALCULATE (",
+              "            SUM ( FatoPagamento[signed_amount_brl] ),",
+              "            ALL ( DimData )",
+              "        )",
+              "    RETURN",
+              "        MAX ( 0, NetRetained )",
+              ")"
+            ],
+            "formatString": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00",
+            "displayFolder": "4. Pendências Financeiras"
+          },
+          {
+            "name": "Saldo de Estoque (Unidade)",
+            "expression": [
+              "SUM ( FatoEstoque[signed_qty_unit] )"
+            ],
+            "formatString": "#,0.##",
+            "displayFolder": "5. Estoque Físico"
+          },
+          {
+            "name": "Insumos Abaixo do Mínimo",
+            "expression": [
+              "COUNTROWS (",
+              "    FILTER (",
+              "        DimMaterial,",
+              "        DimMaterial[active] = 1",
+              "            && DimMaterial[min_qty_unit] > 0",
+              "            && CALCULATE ( SUM ( FatoEstoque[signed_qty_unit] ), ALL ( DimData ) )",
+              "                <= DimMaterial[min_qty_unit]",
+              "    )",
+              ")"
+            ],
+            "formatString": "0",
+            "displayFolder": "5. Estoque Físico"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "_Medidas",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fonte = #table(type table [Coluna = text], {})",
+                "in",
+                "    Fonte"
+              ]
+            }
+          }
+        ],
+        "annotations": [
+          {
+            "name": "PBI_ResultType",
+            "value": "Table"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "rel_FatoPedidoItem_DimData_confirmed",
+        "fromTable": "FatoPedidoItem",
+        "fromColumn": "confirmed_date_key",
+        "toTable": "DimData",
+        "toColumn": "date_key",
+        "isActive": true
+      },
+      {
+        "name": "rel_FatoPedidoItem_DimData_ordered",
+        "fromTable": "FatoPedidoItem",
+        "fromColumn": "ordered_date_key",
+        "toTable": "DimData",
+        "toColumn": "date_key",
+        "isActive": false
+      },
+      {
+        "name": "rel_FatoPedidoItem_DimData_due",
+        "fromTable": "FatoPedidoItem",
+        "fromColumn": "due_date_key",
+        "toTable": "DimData",
+        "toColumn": "date_key",
+        "isActive": false
+      },
+      {
+        "name": "rel_FatoPedidoItem_DimProduto",
+        "fromTable": "FatoPedidoItem",
+        "fromColumn": "product_key",
+        "toTable": "DimProduto",
+        "toColumn": "product_key",
+        "isActive": true
+      },
+      {
+        "name": "rel_FatoPagamento_DimData",
+        "fromTable": "FatoPagamento",
+        "fromColumn": "occurred_date_key",
+        "toTable": "DimData",
+        "toColumn": "date_key",
+        "isActive": true
+      },
+      {
+        "name": "rel_FatoDespesa_DimData",
+        "fromTable": "FatoDespesa",
+        "fromColumn": "paid_date_key",
+        "toTable": "DimData",
+        "toColumn": "date_key",
+        "isActive": true
+      },
+      {
+        "name": "rel_FatoEstoque_DimData",
+        "fromTable": "FatoEstoque",
+        "fromColumn": "occurred_date_key",
+        "toTable": "DimData",
+        "toColumn": "date_key",
+        "isActive": true
+      },
+      {
+        "name": "rel_FatoEstoque_DimMaterial",
+        "fromTable": "FatoEstoque",
+        "fromColumn": "material_key",
+        "toTable": "DimMaterial",
+        "toColumn": "material_key",
+        "isActive": true
+      }
+    ],
+    "annotations": [
+      {
+        "name": "__PBI_TimeIntelligenceEnabled",
+        "value": "0"
+      },
+      {
+        "name": "PBI_QueryOrder",
+        "value": "[\"PastaDataset\", \"DimData\", \"DimMaterial\", \"DimProduto\", \"FatoPedidoItem\", \"FatoPagamento\", \"FatoDespesa\", \"FatoEstoque\", \"_Medidas\"]"
+      }
+    ]
+  }
+}

@@ -24,12 +24,16 @@ abaixo **ou** o arquivo consolidado `sample_data/bi_synthetic/paula3d_modelo_est
 - **Fatos:** `FatoPedidoItem.csv`, `FatoPagamento.csv`, `FatoDespesa.csv`, `FatoEstoque.csv`
 - **Apoio à modelagem:** [bi/power_query.m](bi/power_query.m), [bi/measures.dax](bi/measures.dax)
   e [bi/POWER_BI_MODEL.md](bi/POWER_BI_MODEL.md)
+- **Projeto Power BI pronto (`.pbip`, 3 páginas e 24 visuais):**
+  [bi/powerbi_projeto/Paula3D_Gestao.pbip](bi/powerbi_projeto/Paula3D_Gestao.pbip) — basta ajustar
+  o parâmetro `PastaDataset` para `sample_data/bi_synthetic` e clicar em *Atualizar*
+  ([guia rápido](bi/powerbi_projeto/README.md)).
 
-> **Status:** V1 completa + ETL/Modelo Estrela V2 implementados, testados e versionados
-> localmente (65 testes automatizados, Ruff limpo, screenshots sintéticos e CI configurada).
-> Restam apenas etapas presenciais fora do código: piloto operacional com dados reais privados
-> ([PILOT_CHECKLIST.md](docs/PILOT_CHECKLIST.md)) e montagem visual do `.pbix` no Power BI
-> Desktop ([POWER_BI_MODEL.md](bi/POWER_BI_MODEL.md)).
+> **Status:** V1 completa + ETL/Modelo Estrela V2 + projeto Power BI Desktop `.pbip` implementados
+> e validados (65 testes automatizados, Ruff limpo, screenshots sintéticos e CI configurada).
+> Restam apenas etapas externas ao código: substituir o link `COLAR_LINK_STREAMLIT_AQUI` após o
+> deploy da branch `versao-enxuta-cloud` no Streamlit Community Cloud e o piloto operacional com
+> dados reais privados ([PILOT_CHECKLIST.md](docs/PILOT_CHECKLIST.md)).
 
 ## Documentação
 
@@ -148,7 +152,7 @@ Nunca publique bancos reais, backups, logs ou exportações privadas.
 | Logging sem nomes/telefones/observações (RNF06) | Validado (`test_logging_excludes_pii_fields`) |
 | README com instruções, testes e screenshots sintéticos | Concluído (`docs/images/`) |
 | Piloto presencial com dados reais e tempos medidos | Pendente — roteiro em [PILOT_CHECKLIST.md](docs/PILOT_CHECKLIST.md) |
-| Montagem visual do `.pbix` no Power BI Desktop | Pendente — guia em [POWER_BI_MODEL.md](bi/POWER_BI_MODEL.md) |
+| Montagem visual do projeto Power BI Desktop (`.pbip`) | Concluído ([bi/powerbi_projeto/](bi/powerbi_projeto/README.md)) |
 
 ## Testes, lint e benchmark (RNF05)
 
@@ -164,3 +168,7 @@ Nunca publique bancos reais, backups, logs ou exportações privadas.
   e 100 movimentações — meta ≤ 2.000 ms):
   - `build_dashboard`: **`179,2 ms`**
   - `list_orders`: **`82,5 ms`**
+
+## Licença
+
+Distribuído sob a licença [MIT](LICENSE).
