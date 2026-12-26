@@ -54,10 +54,10 @@ PROXIMO_STATUS: dict[str, str] = {
 }
 
 ROTULO_PROXIMO_STATUS: dict[str, str] = {
-    "Fila de Impressão": "➡️ Começar impressão",
-    "Pintura/Acabamento": "🎨 Mandar p/ pintura",
-    "Pronto": "📦 Marcar como pronto",
-    "Entregue": "✅ Marcar entregue",
+    "Fila de Impressão": "➡️ Imprimir",
+    "Pintura/Acabamento": "🎨 Pintura",
+    "Pronto": "📦 Pronto",
+    "Entregue": "✅ Entregue",
 }
 
 ICONE_STATUS: dict[str, str] = {
@@ -97,10 +97,12 @@ def _injetar_estilo() -> None:
         [data-testid="stMetricLabel"] {
             color: #475569;
             font-weight: 600;
+            white-space: normal;
         }
         [data-testid="stMetricValue"] {
             color: #0F172A;
             font-weight: 700;
+            font-size: clamp(1.05rem, 1.5vw, 1.55rem);
         }
         .p3d-badge {
             display: inline-block;
@@ -317,7 +319,8 @@ def _render_dashboard(db_path: Path) -> None:
     )
     kpis = calcular_kpis(df_filtrado)
 
-    k1, k2, k3, k4, k5 = st.columns(5)
+    # Grade 3 + 2 para evitar corte de números em telas menores ou aba lateral
+    k1, k2, k3 = st.columns(3)
     k1.metric(
         "💰 Total vendido",
         _formatar_brl(float(kpis["faturamento_total"])),
@@ -333,6 +336,7 @@ def _render_dashboard(db_path: Path) -> None:
         f"{float(kpis['margem_media_pct']):.1f}%".replace(".", ","),
         help="Percentual médio que sobra de lucro em cada venda.",
     )
+    k4, k5 = st.columns(2)
     k4.metric(
         "🧵 Filamento usado",
         f"{float(kpis['filamento_consumido_kg']):.2f} kg".replace(".", ","),
@@ -399,8 +403,15 @@ def _render_dashboard(db_path: Path) -> None:
             labels={"mes_ano": "Mês", "Valor": "R$", "Indicador": ""},
         )
         fig_mes.update_layout(
-            margin=dict(t=20, b=20, l=10, r=10),
-            legend_orientation="h",
+            margin=dict(t=44, b=24, l=10, r=10),
+            legend=dict(
+                orientation="h",
+                yanchor="bottom",
+                y=1.02,
+                xanchor="left",
+                x=0,
+                title_text="",
+            ),
             paper_bgcolor="#FFFFFF",
             plot_bgcolor="#FFFFFF",
         )
@@ -413,7 +424,7 @@ def _render_dashboard(db_path: Path) -> None:
             df_status,
             names="status",
             values="quantidade",
-            hole=0.5,
+            hole=0.45,
             color="status",
             color_discrete_map={
                 "Orçamento": "#6366F1",
@@ -425,7 +436,15 @@ def _render_dashboard(db_path: Path) -> None:
         )
         fig_status.update_traces(textposition="inside", textinfo="value+percent")
         fig_status.update_layout(
-            margin=dict(t=20, b=20, l=10, r=10),
+            margin=dict(t=12, b=54, l=10, r=10),
+            legend=dict(
+                orientation="h",
+                yanchor="top",
+                y=-0.05,
+                xanchor="center",
+                x=0.5,
+                title_text="",
+            ),
             paper_bgcolor="#FFFFFF",
         )
         st.plotly_chart(fig_status, width="stretch")
@@ -779,8 +798,8 @@ def _render_estoque_alertas(db_path: Path) -> None:
     st.title("🧪 Estoque e Alertas")
     st.markdown(
         '<p class="p3d-section-hint">'
-        "Veja rapidinho o que está **acabando (vermelho)**, o que pede **atenção (amarelo)** "
-        "e reponha em poucos cliques."
+        "Veja rapidinho o que está <strong>acabando (vermelho)</strong>, o que pede "
+        "<strong>atenção (amarelo)</strong> e reponha em poucos cliques."
         "</p>",
         unsafe_allow_html=True,
     )
