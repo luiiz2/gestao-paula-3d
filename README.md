@@ -4,7 +4,7 @@ Aplicação local em Python (monólito modular) para gestão de encomendas, prec
 produção, estoque de materiais, fluxo de caixa, exportação Excel e camada analítica
 **Modelo Estrela V2 (Power BI Desktop)** para a **Paula Personalizados 3D**.
 
-[🔗 Acessar Demo Interativa Online](COLAR_LINK_STREAMLIT_AQUI)
+[Acessar Demo Interativa Online](https://gestao-paula-3d-7xn2bw9wtcirqksn8gadxx.streamlit.app/)
 
 ## Branches deste repositório
 
@@ -31,9 +31,8 @@ abaixo **ou** o arquivo consolidado `sample_data/bi_synthetic/paula3d_modelo_est
 
 > **Status:** V1 completa + ETL/Modelo Estrela V2 + projeto Power BI Desktop `.pbip` implementados
 > e validados (65 testes automatizados, Ruff limpo, screenshots sintéticos e CI configurada).
-> Restam apenas etapas externas ao código: substituir o link `COLAR_LINK_STREAMLIT_AQUI` após o
-> deploy da branch `versao-enxuta-cloud` no Streamlit Community Cloud e o piloto operacional com
-> dados reais privados ([PILOT_CHECKLIST.md](docs/PILOT_CHECKLIST.md)).
+> Restam apenas o piloto operacional com dados reais privados
+> ([PILOT_CHECKLIST.md](docs/PILOT_CHECKLIST.md)).
 
 ## Documentação
 
