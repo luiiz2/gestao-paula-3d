@@ -1,9 +1,10 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.0.0/schema.json",
   "pageOrder": [
-    "VisaoExecutiva01",
-    "CaixaDespesas01",
-    "EstoqueLoja01"
+    "ResumoExecutivo01",
+    "CaixaFinanceiro01",
+    "FunilConversao01",
+    "EstoqueOperacao01"
   ],
-  "activePageName": "VisaoExecutiva01"
+  "activePageName": "ResumoExecutivo01"
 }

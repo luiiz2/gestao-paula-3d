@@ -1176,6 +1176,14 @@
             ],
             "formatString": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00",
             "displayFolder": "6. Inteligência Temporal e Decisão"
+          },
+          {
+            "name": "Movimentações de Estoque",
+            "expression": [
+              "COUNTROWS ( FatoEstoque )"
+            ],
+            "formatString": "0",
+            "displayFolder": "5. Estoque Físico"
           }
         ],
         "partitions": [

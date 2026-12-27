@@ -24,7 +24,7 @@ abaixo **ou** o arquivo consolidado `sample_data/bi_synthetic/paula3d_modelo_est
 - **Fatos:** `FatoPedidoItem.csv`, `FatoPagamento.csv`, `FatoDespesa.csv`, `FatoEstoque.csv`
 - **Apoio à modelagem:** [bi/power_query.m](bi/power_query.m), [bi/measures.dax](bi/measures.dax)
   e [bi/POWER_BI_MODEL.md](bi/POWER_BI_MODEL.md)
-- **Projeto Power BI pronto (`.pbip`, 3 páginas, 24 visuais e 24 medidas DAX):**
+- **Projeto Power BI pronto (`.pbip`, 4 páginas em grade `1280×720`, 48 visuais e 25 medidas DAX):**
   [bi/powerbi_projeto/Paula3D_Gestao.pbip](bi/powerbi_projeto/Paula3D_Gestao.pbip) — já
   configurado para o dataset histórico de **12 meses** (`sample_data/bi_12m/`, 210 pedidos com
   tendência sazonal, `MoM %`, `YTD` e Média Móvel 3M). Basta ajustar o parâmetro `PastaDataset`

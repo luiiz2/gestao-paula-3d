@@ -192,3 +192,6 @@ RETURN
         Janela,
         CALCULATE ( [Valor Contratado (BRL)] )
     )
+
+Movimentações de Estoque =
+COUNTROWS ( FatoEstoque )
