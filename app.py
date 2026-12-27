@@ -473,30 +473,44 @@ def _render_dashboard(db_path: Path) -> None:
 
     k1, k2, k3 = st.columns(3)
     k1.metric(
-        "Faturamento",
+        "Faturamento confirmado",
         _formatar_brl(float(kpis["faturamento_total"])),
-        help="Soma do preço de venda dos pedidos no período.",
+        help="Soma de pedidos confirmados (exclui registros ainda em Orçamento).",
     )
     k2.metric(
-        "Lucro líquido",
+        "Lucro bruto estimado",
         _formatar_brl(float(kpis["lucro_liquido"])),
-        help="Faturamento menos custo de produção estimado.",
+        help=(
+            "Faturamento confirmado menos custo de produção estimado. "
+            "Não desconta despesas fixas (energia, impostos ou aluguel)."
+        ),
     )
     k3.metric(
         "Margem média",
         f"{float(kpis['margem_media_pct']):.1f}%".replace(".", ","),
-        help="Percentual médio de lucro sobre o valor vendido.",
+        help="Percentual médio de lucro bruto sobre o faturamento confirmado.",
     )
-    k4, k5 = st.columns(2)
+    k4, k5, k6 = st.columns(3)
     k4.metric(
-        "Filamento consumido",
-        f"{float(kpis['filamento_consumido_kg']):.2f} kg".replace(".", ","),
-        help="Total baixado em pedidos enviados para produção.",
+        "Ticket médio",
+        _formatar_brl(float(kpis["ticket_medio"])),
+        help="Faturamento confirmado dividido pelo número de pedidos confirmados.",
     )
     k5.metric(
+        "Pipeline em orçamento",
+        _formatar_brl(float(kpis["pipeline_orcamento"])),
+        help="Valor total em Orçamento (separado do faturamento realizado).",
+    )
+    k6.metric(
         "Pedidos em aberto",
         str(kpis["pedidos_em_aberto"]),
-        help="Pedidos ainda não entregues.",
+        help="Pedidos ainda não entregues (inclui orçamentos e produção).",
+    )
+    st.caption(
+        f"Pedidos confirmados: {kpis['qtd_confirmados']} · "
+        f"Orçamentos no funil: {kpis['qtd_orcamentos']} · "
+        f"Em atraso: {kpis['pedidos_atrasados']} · "
+        f"Filamento baixado: {float(kpis['filamento_consumido_kg']):.2f} kg".replace(".", ",")
     )
 
     if df_filtrado.empty:
@@ -543,7 +557,7 @@ def _render_dashboard(db_path: Path) -> None:
 
     with g1:
         st.markdown(
-            '<p class="p3d-section-title">Faturamento e lucro mensal</p>',
+            '<p class="p3d-section-title">Faturamento e lucro bruto est. (mensal)</p>',
             unsafe_allow_html=True,
         )
         df_mensal = faturamento_lucro_por_mes(df_filtrado)
@@ -554,7 +568,7 @@ def _render_dashboard(db_path: Path) -> None:
             color="Indicador",
             barmode="group",
             text_auto=".2s",
-            color_discrete_map={"Faturamento": "#111827", "Lucro Líquido": "#0B6E4F"},
+            color_discrete_map={"Faturamento": "#111827", "Lucro bruto est.": "#0B6E4F"},
             labels={"mes_ano": "", "Valor": "R$", "Indicador": ""},
         )
         fig_mes.update_layout(
@@ -619,29 +633,55 @@ def _render_dashboard(db_path: Path) -> None:
         st.plotly_chart(fig_status, width="stretch")
 
     st.markdown(
-        '<p class="p3d-section-title">Produtos com maior lucro líquido</p>',
+        '<p class="p3d-section-title">Produtos com maior lucro bruto est. (Curva ABC)</p>',
         unsafe_allow_html=True,
     )
     df_top = top_produtos_lucrativos(df_filtrado, top_n=8)
-    fig_top = px.bar(
-        df_top,
-        x="lucro_liquido",
-        y="produto",
-        orientation="h",
-        text_auto=".2f",
-        labels={"lucro_liquido": "Lucro líquido (R$)", "produto": ""},
-    )
-    fig_top.update_traces(marker_color="#1E3A5F")
-    fig_top.update_layout(
-        margin=dict(t=10, b=24, l=12, r=12),
-        height=350,
-        paper_bgcolor="#FFFFFF",
-        plot_bgcolor="#FFFFFF",
-        xaxis=dict(gridcolor="#E5E7EB", tickfont=dict(color="#4B5563")),
-        yaxis=dict(showgrid=False, tickfont=dict(color="#111827")),
-        font=dict(family="Segoe UI, Arial, sans-serif", color="#111827"),
-    )
-    st.plotly_chart(fig_top, width="stretch")
+    if not df_top.empty:
+        df_top = df_top.copy()
+        df_top["rotulo"] = df_top.apply(
+            lambda r: (
+                f"R$ {r['lucro_liquido']:.2f} ({r['participacao_pct']:.1f}% · {r['curva_abc']})"
+            ),
+            axis=1,
+        )
+        fig_top = px.bar(
+            df_top,
+            x="lucro_liquido",
+            y="produto",
+            orientation="h",
+            text="rotulo",
+            color="curva_abc",
+            color_discrete_map={"A": "#0F172A", "B": "#64748B", "C": "#CBD5E1"},
+            category_orders={"curva_abc": ["A", "B", "C"]},
+            labels={"lucro_liquido": "Lucro bruto est. (R$)", "produto": "", "curva_abc": "Classe"},
+        )
+        fig_top.update_traces(textposition="outside", cliponaxis=False)
+        fig_top.update_layout(
+            margin=dict(t=16, b=24, l=12, r=145),
+            height=360,
+            legend=dict(
+                orientation="h",
+                yanchor="bottom",
+                y=1.02,
+                xanchor="left",
+                x=0,
+                title_text="Curva ABC: ",
+                font=dict(size=11, color="#374151"),
+            ),
+            paper_bgcolor="#FFFFFF",
+            plot_bgcolor="#FFFFFF",
+            xaxis=dict(gridcolor="#E5E7EB", tickfont=dict(color="#4B5563")),
+            yaxis=dict(
+                categoryorder="total ascending",
+                showgrid=False,
+                tickfont=dict(color="#111827"),
+            ),
+            font=dict(family="Segoe UI, Arial, sans-serif", color="#111827"),
+        )
+        st.plotly_chart(fig_top, width="stretch")
+    else:
+        st.info("Ainda não há pedidos confirmados neste recorte.")
 
 
 # ---------------------------------------------------------------------------
@@ -1290,11 +1330,33 @@ def _render_relatorios(db_path: Path) -> None:
         )
 
     st.divider()
-    st.markdown('<p class="p3d-section-title">Resumo financeiro mensal</p>', unsafe_allow_html=True)
+    st.markdown(
+        '<p class="p3d-section-title">Resumo financeiro mensal (pedidos confirmados)</p>',
+        unsafe_allow_html=True,
+    )
     if df_resumo.empty:
-        st.info("Sem dados no período selecionado.")
+        st.info("Sem pedidos confirmados no período selecionado.")
     else:
-        st.dataframe(df_resumo, hide_index=True, width="stretch")
+        df_resumo_view = df_resumo.copy()
+        df_resumo_view["margem_media_pct"] = df_resumo_view["margem_media_pct"] * 100.0
+        st.dataframe(
+            df_resumo_view,
+            hide_index=True,
+            width="stretch",
+            column_config={
+                "mes_ano": "Mês",
+                "qtd_pedidos": st.column_config.NumberColumn("Pedidos", format="%d"),
+                "faturamento_total": st.column_config.NumberColumn(
+                    "Faturamento (R$)", format="R$ %.2f"
+                ),
+                "custo_total": st.column_config.NumberColumn("Custo (R$)", format="R$ %.2f"),
+                "lucro_liquido": st.column_config.NumberColumn(
+                    "Lucro bruto est. (R$)", format="R$ %.2f"
+                ),
+                "margem_media_pct": st.column_config.NumberColumn("Margem (%)", format="%.1f%%"),
+                "filamento_kg": st.column_config.NumberColumn("Filamento (kg)", format="%.3f kg"),
+            },
+        )
 
     st.markdown(
         f'<p class="p3d-section-title">Pedidos no recorte ({len(df_ped_f)})</p>',

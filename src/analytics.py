@@ -132,49 +132,85 @@ def filtrar_pedidos(
     return df.reset_index(drop=True)
 
 
-def calcular_kpis(df_pedidos: pd.DataFrame) -> dict[str, float | int]:
-    """Calcula os 5 KPIs principais exibidos nos cards do Dashboard de BI."""
+def calcular_kpis(
+    df_pedidos: pd.DataFrame,
+    *,
+    data_referencia: date | None = None,
+) -> dict[str, float | int]:
+    """Calcula KPIs separando faturamento confirmado de pipeline (Orçamento)."""
     if df_pedidos.empty:
         return {
             "faturamento_total": 0.0,
             "lucro_liquido": 0.0,
             "margem_media_pct": 0.0,
+            "ticket_medio": 0.0,
+            "pipeline_orcamento": 0.0,
+            "qtd_orcamentos": 0,
+            "qtd_confirmados": 0,
             "filamento_consumido_kg": 0.0,
             "pedidos_em_aberto": 0,
+            "pedidos_atrasados": 0,
         }
 
-    faturamento = float(df_pedidos["preco_venda"].sum())
-    lucro = float(df_pedidos["lucro_liquido"].sum())
+    ref = data_referencia or date.today()
+    confirmados = df_pedidos[df_pedidos["status"] != "Orçamento"]
+    orcamentos = df_pedidos[df_pedidos["status"] == "Orçamento"]
+
+    faturamento = float(confirmados["preco_venda"].sum())
+    lucro = float(confirmados["lucro_liquido"].sum())
     margem = (lucro / faturamento) * 100.0 if faturamento > 0 else 0.0
+    qtd_confirmados = int(len(confirmados))
+    ticket_medio = faturamento / qtd_confirmados if qtd_confirmados > 0 else 0.0
+
+    pipeline_orcamento = float(orcamentos["preco_venda"].sum())
+    qtd_orcamentos = int(len(orcamentos))
 
     # Considera o consumo efetivamente baixado (estoque_baixado == 1)
     consumidos = df_pedidos[df_pedidos["estoque_baixado"] == 1]
     filamento_kg = float(consumidos["consumo_gramas"].sum()) / 1000.0
-    em_aberto = int((df_pedidos["status"] != "Entregue").sum())
+    abertos = df_pedidos[df_pedidos["status"] != "Entregue"]
+    em_aberto = int(len(abertos))
+
+    ref_iso = ref.isoformat()
+    atrasados = int(
+        (
+            abertos["prazo_entrega"].notna()
+            & (abertos["prazo_entrega"].astype(str).str.slice(0, 10) < ref_iso)
+            & (abertos["prazo_entrega"].astype(str).str.strip() != "")
+        ).sum()
+    )
 
     return {
         "faturamento_total": round(faturamento, 2),
         "lucro_liquido": round(lucro, 2),
         "margem_media_pct": round(margem, 2),
+        "ticket_medio": round(ticket_medio, 2),
+        "pipeline_orcamento": round(pipeline_orcamento, 2),
+        "qtd_orcamentos": qtd_orcamentos,
+        "qtd_confirmados": qtd_confirmados,
         "filamento_consumido_kg": round(filamento_kg, 3),
         "pedidos_em_aberto": em_aberto,
+        "pedidos_atrasados": atrasados,
     }
 
 
 def faturamento_lucro_por_mes(df_pedidos: pd.DataFrame) -> pd.DataFrame:
-    """Prepara série mensal agrupada para gráfico Faturamento vs. Lucro (Plotly)."""
-    if df_pedidos.empty:
+    """Série mensal de pedidos confirmados (exclui Orçamento) para gráfico Plotly."""
+    confirmados = (
+        df_pedidos[df_pedidos["status"] != "Orçamento"] if not df_pedidos.empty else df_pedidos
+    )
+    if confirmados.empty:
         return pd.DataFrame(columns=["mes_ano", "Indicador", "Valor"])
 
     agrupado = (
-        df_pedidos.groupby("mes_ano", as_index=False)[["preco_venda", "lucro_liquido"]]
+        confirmados.groupby("mes_ano", as_index=False)[["preco_venda", "lucro_liquido"]]
         .sum()
         .sort_values("mes_ano")
-        .rename(columns={"preco_venda": "Faturamento", "lucro_liquido": "Lucro Líquido"})
+        .rename(columns={"preco_venda": "Faturamento", "lucro_liquido": "Lucro bruto est."})
     )
     return agrupado.melt(
         id_vars=["mes_ano"],
-        value_vars=["Faturamento", "Lucro Líquido"],
+        value_vars=["Faturamento", "Lucro bruto est."],
         var_name="Indicador",
         value_name="Valor",
     )
@@ -193,26 +229,43 @@ def pedidos_por_status(df_pedidos: pd.DataFrame) -> pd.DataFrame:
 
 
 def top_produtos_lucrativos(df_pedidos: pd.DataFrame, top_n: int = 8) -> pd.DataFrame:
-    """Agrupa e ordena os produtos com maior lucro líquido acumulado."""
-    if df_pedidos.empty:
-        return pd.DataFrame(columns=["produto", "lucro_liquido", "faturamento", "pedidos"])
+    """Produtos confirmados com maior lucro bruto estimado e classificação Curva ABC."""
+    cols = ["produto", "lucro_liquido", "faturamento", "pedidos", "participacao_pct", "curva_abc"]
+    confirmados = (
+        df_pedidos[df_pedidos["status"] != "Orçamento"] if not df_pedidos.empty else df_pedidos
+    )
+    if confirmados.empty:
+        return pd.DataFrame(columns=cols)
 
     agrupado = (
-        df_pedidos.groupby("produto", as_index=False)
+        confirmados.groupby("produto", as_index=False)
         .agg(
             lucro_liquido=("lucro_liquido", "sum"),
             faturamento=("preco_venda", "sum"),
             pedidos=("id", "count"),
         )
         .sort_values("lucro_liquido", ascending=False)
-        .head(top_n)
+        .reset_index(drop=True)
     )
+    total_lucro = float(agrupado["lucro_liquido"].sum())
+    if total_lucro > 0:
+        agrupado["participacao_pct"] = (agrupado["lucro_liquido"] / total_lucro) * 100.0
+        acum = agrupado["participacao_pct"].cumsum()
+        agrupado["curva_abc"] = [
+            "A" if (pct_ac - pct_item) < 80.0 else ("B" if (pct_ac - pct_item) < 95.0 else "C")
+            for pct_ac, pct_item in zip(acum, agrupado["participacao_pct"], strict=True)
+        ]
+    else:
+        agrupado["participacao_pct"] = 0.0
+        agrupado["curva_abc"] = "C"
+
+    agrupado = agrupado.head(top_n)
     # Ordena crescente para exibição natural em gráfico de barras horizontais
-    return agrupado.sort_values("lucro_liquido", ascending=True).reset_index(drop=True)
+    return agrupado.sort_values("lucro_liquido", ascending=True).reset_index(drop=True)[cols]
 
 
 def resumo_financeiro_mensal(df_pedidos: pd.DataFrame) -> pd.DataFrame:
-    """Gera tabela consolidada mensal para relatórios e exportação."""
+    """Consolidado mensal de pedidos confirmados (exclui Orçamento) para exportação."""
     colunas = [
         "mes_ano",
         "qtd_pedidos",
@@ -222,11 +275,14 @@ def resumo_financeiro_mensal(df_pedidos: pd.DataFrame) -> pd.DataFrame:
         "margem_media_pct",
         "filamento_kg",
     ]
-    if df_pedidos.empty:
+    confirmados = (
+        df_pedidos[df_pedidos["status"] != "Orçamento"] if not df_pedidos.empty else df_pedidos
+    )
+    if confirmados.empty:
         return pd.DataFrame(columns=colunas)
 
     resumo = (
-        df_pedidos.groupby("mes_ano", as_index=False)
+        confirmados.groupby("mes_ano", as_index=False)
         .agg(
             qtd_pedidos=("id", "count"),
             faturamento_total=("preco_venda", "sum"),

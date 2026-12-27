@@ -55,8 +55,69 @@ def test_seed_cria_dados_realistas_com_alertas_criticos(tmp_path: Path) -> None:
     assert kpis["faturamento_total"] > 0
     assert kpis["lucro_liquido"] > 0
     assert 0 < kpis["margem_media_pct"] < 100
+    assert kpis["ticket_medio"] > 0
+    assert kpis["qtd_confirmados"] < len(df_pedidos)
+    assert kpis["qtd_orcamentos"] >= 1
+    assert kpis["pipeline_orcamento"] > 0
     assert kpis["filamento_consumido_kg"] > 0
     assert kpis["pedidos_em_aberto"] > 0
+
+
+def test_orcamento_excluido_de_faturamento_e_curva_abc(tmp_path: Path) -> None:
+    from datetime import date
+
+    db_path = tmp_path / "regras_bi.db"
+    init_db(db_path)
+    ins_id = criar_insumo(
+        db_path,
+        nome="PLA Cinza",
+        categoria="Filamento",
+        unidade="g",
+        quantidade_atual=1000.0,
+        estoque_minimo=200.0,
+        custo_unitario=100.0,
+    )
+    # 1 pedido confirmado e atrasado
+    criar_pedido(
+        db_path,
+        data_pedido="2026-12-01",
+        cliente="C1",
+        produto="Item A",
+        status="Fila de Impressão",
+        insumo_principal_id=ins_id,
+        consumo_gramas=100.0,
+        custo_producao=40.0,
+        preco_venda=100.0,
+        prazo_entrega="2026-12-10",
+    )
+    # 1 orçamento (NÃO pode entrar no faturamento confirmado)
+    criar_pedido(
+        db_path,
+        data_pedido="2026-12-05",
+        cliente="C2",
+        produto="Item Orcamento",
+        status="Orçamento",
+        insumo_principal_id=ins_id,
+        consumo_gramas=50.0,
+        custo_producao=20.0,
+        preco_venda=250.0,
+        prazo_entrega="2026-12-30",
+    )
+    df_pedidos, _, _ = carregar_dataframes(db_path)
+    kpis = calcular_kpis(df_pedidos, data_referencia=date(2026, 12, 20))
+    assert kpis["faturamento_total"] == 100.0
+    assert kpis["lucro_liquido"] == 60.0
+    assert kpis["ticket_medio"] == 100.0
+    assert kpis["qtd_confirmados"] == 1
+    assert kpis["qtd_orcamentos"] == 1
+    assert kpis["pipeline_orcamento"] == 250.0
+    assert kpis["pedidos_atrasados"] == 1
+
+    df_top = top_produtos_lucrativos(df_pedidos)
+    assert list(df_top["produto"]) == ["Item A"]
+    assert list(df_top["curva_abc"]) == ["A"]
+    assert round(float(df_top["participacao_pct"].sum()), 2) == 100.0
+    assert resumo_financeiro_mensal(df_pedidos)["faturamento_total"].sum() == 100.0
 
 
 def test_baixa_automatica_sem_duplicidade_e_bloqueio_saldo(tmp_path: Path) -> None:
