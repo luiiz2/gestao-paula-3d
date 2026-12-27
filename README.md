@@ -26,7 +26,7 @@ gestao-paula-3d/
 │   ├── database.py          # Conexão SQLite, esquema relacional, CRUD e baixa atômica
 │   ├── analytics.py         # KPIs, séries para Plotly e exportação XLSX/CSV em memória
 │   ├── alerts.py            # Verificação de estoque mínimo e disparo WhatsApp (ou simulação)
-│   └── seed.py              # Carga fictícia determinística de 2 meses de operação
+│   └── seed.py              # Carga fictícia determinística de 12 meses (janeiro até hoje)
 ├── tests/
 │   └── test_core_and_ui.py  # Testes de regras de negócio, BI, alertas e AppTest das 4 abas
 ├── .streamlit/config.toml   # Configuração compatível com local e Streamlit Cloud
@@ -136,9 +136,10 @@ cp .env.example .env
 python -m src.seed --reset
 ```
 
-Cria **8 insumos** e **36 pedidos** distribuídos nos últimos 2 meses (colecionáveis, chaveiros,
-bustos pintados à mão, suportes e luminárias), deixando propositalmente 2 insumos em nível
-crítico e 1 em nível de atenção para demonstração imediata dos alertas.
+Cria **8 insumos** e **180 pedidos** distribuídos desde **janeiro** até a data atual
+(colecionáveis, chaveiros, bustos pintados à mão, suportes e luminárias), com crescimento
+sazonal e deixando propositalmente 2 insumos em nível crítico e 1 em nível de atenção para
+demonstração imediata dos alertas e filtros de data.
 
 ## Executar o App e os Testes
 

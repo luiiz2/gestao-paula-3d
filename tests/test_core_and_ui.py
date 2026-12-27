@@ -40,13 +40,14 @@ def test_seed_cria_dados_realistas_com_alertas_criticos(tmp_path: Path) -> None:
     db_path = tmp_path / "demo.db"
     resumo = popular_banco_demo(db_path, limpar_antes=True)
     assert resumo["insumos"] == 8
-    assert resumo["pedidos"] == 36
+    assert resumo["pedidos"] == 180
 
     criticos = listar_insumos_criticos(db_path)
     assert len(criticos) >= 2
 
     df_pedidos, df_insumos, df_mov = carregar_dataframes(db_path)
-    assert len(df_pedidos) == 36
+    assert len(df_pedidos) == 180
+    assert df_pedidos["mes_ano"].nunique() >= 12
     assert (df_insumos["status_estoque"] == "Crítico").sum() >= 2
     assert (df_insumos["status_estoque"] == "Atenção").sum() >= 1
     assert not df_mov.empty
@@ -300,7 +301,7 @@ def test_app_inicia_zerado_e_botao_carrega_e_limpa_demo(
     at.button(key="home_btn_demo").click().run(timeout=25)
     assert not at.exception
     assert len(listar_insumos(db_file)) == 8
-    assert len(listar_pedidos(db_file)) == 36
+    assert len(listar_pedidos(db_file)) == 180
 
     # Limpa a base novamente pela barra lateral
     at.button(key="btn_clear_demo").click().run(timeout=25)
@@ -351,13 +352,13 @@ def test_auto_seed_popula_banco_novo_e_vazio_e_e_idempotente(
     _, seeded_novo = inicializar_banco_e_seed_se_vazio(db_novo, auto_seed=True)
     assert seeded_novo is True
     assert len(listar_insumos(db_novo)) == 8
-    assert len(listar_pedidos(db_novo)) == 36
+    assert len(listar_pedidos(db_novo)) == 180
 
     # 2) Segunda execução no mesmo banco não duplica nada
     _, seeded_rep = inicializar_banco_e_seed_se_vazio(db_novo, auto_seed=True)
     assert seeded_rep is False
     assert len(listar_insumos(db_novo)) == 8
-    assert len(listar_pedidos(db_novo)) == 36
+    assert len(listar_pedidos(db_novo)) == 180
 
     # 3) Banco já criado com tabelas insumos e pedidos vazias -> popula uma vez
     db_vazio = tmp_path / "vazio.db"
@@ -366,13 +367,13 @@ def test_auto_seed_popula_banco_novo_e_vazio_e_e_idempotente(
     _, seeded_vazio = inicializar_banco_e_seed_se_vazio(db_vazio, auto_seed=True)
     assert seeded_vazio is True
     assert len(listar_insumos(db_vazio)) == 8
-    assert len(listar_pedidos(db_vazio)) == 36
+    assert len(listar_pedidos(db_vazio)) == 180
 
     # 4) popular_banco_demo sem limpar_antes também é idempotente
     retorno_dup = popular_banco_demo(db_vazio, limpar_antes=False)
     assert retorno_dup["seeded"] is False
     assert len(listar_insumos(db_vazio)) == 8
-    assert len(listar_pedidos(db_vazio)) == 36
+    assert len(listar_pedidos(db_vazio)) == 180
 
     # 5) Banco com apenas 1 insumo do usuário (0 pedidos) NÃO recebe dados demo
     db_parcial = tmp_path / "parcial.db"
@@ -399,7 +400,7 @@ def test_auto_seed_popula_banco_novo_e_vazio_e_e_idempotente(
     at1 = AppTest.from_file(str(REPO_ROOT / "app.py")).run(timeout=25)
     assert not at1.exception
     assert len(listar_insumos(db_sess)) == 8
-    assert len(listar_pedidos(db_sess)) == 36
+    assert len(listar_pedidos(db_sess)) == 180
 
     ins_usuario_id = criar_insumo(
         db_sess,
@@ -425,7 +426,7 @@ def test_auto_seed_popula_banco_novo_e_vazio_e_e_idempotente(
     at2 = AppTest.from_file(str(REPO_ROOT / "app.py")).run(timeout=25)
     assert not at2.exception
     assert len(listar_insumos(db_sess)) == 9
-    assert len(listar_pedidos(db_sess)) == 37
+    assert len(listar_pedidos(db_sess)) == 181
     assert any(i["nome"] == "Filamento PETG Usuário" for i in listar_insumos(db_sess))
     assert any(p["cliente"] == "Cliente Real Teste" for p in listar_pedidos(db_sess))
 

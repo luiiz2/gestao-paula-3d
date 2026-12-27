@@ -346,7 +346,7 @@ def _inicializar_banco() -> Path:
         st.session_state[chave_sessao] = str(db_path)
         if seeded:
             st.session_state["paula3d_flash_ok"] = (
-                "Base de demonstração carregada (2 meses de registros fictícios)."
+                "Base de demonstração carregada (janeiro até hoje, 180 pedidos)."
             )
     return db_path
 
@@ -426,7 +426,7 @@ def _render_dashboard(db_path: Path) -> None:
                 key="home_btn_demo",
             ):
                 popular_banco_demo(db_path, limpar_antes=False)
-                _flash_set("Dados de demonstração carregados (8 insumos e 36 pedidos).")
+                _flash_set("Dados de demonstração carregados (8 insumos e 180 pedidos).")
                 st.rerun()
             if e2.button(
                 "Cadastrar insumo",
@@ -1475,7 +1475,7 @@ def main() -> None:
         st.markdown("<div style='height:8px'></div>", unsafe_allow_html=True)
         with st.expander("Dados de demonstração", expanded=False):
             if banco_vazio(db_path):
-                st.caption("Carrega 8 insumos e 36 pedidos fictícios para teste dos gráficos.")
+                st.caption("Carrega 8 insumos e 180 pedidos fictícios desde janeiro.")
                 if st.button(
                     "Carregar dados de demonstração",
                     type="primary",
