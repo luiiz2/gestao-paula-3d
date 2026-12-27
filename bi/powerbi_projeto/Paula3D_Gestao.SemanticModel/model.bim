@@ -14,7 +14,7 @@
         "name": "PastaDataset",
         "kind": "m",
         "expression": [
-          "\"C:\\Caminho\\Para\\sample_data\\bi_synthetic\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+          "\"C:\\\\Caminho\\\\Para\\\\sample_data\\\\bi_12m\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
         ],
         "annotations": [
           {
@@ -1114,6 +1114,68 @@
             ],
             "formatString": "0",
             "displayFolder": "5. Estoque Físico"
+          },
+          {
+            "name": "Ticket Médio (BRL)",
+            "expression": [
+              "DIVIDE (",
+              "    [Valor Contratado (BRL)],",
+              "    [Pedidos Confirmados (Efetivos)]",
+              ")"
+            ],
+            "formatString": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00",
+            "displayFolder": "6. Inteligência Temporal e Decisão"
+          },
+          {
+            "name": "Faturamento Mês Anterior (BRL)",
+            "expression": [
+              "CALCULATE (",
+              "    [Valor Contratado (BRL)],",
+              "    DATEADD ( DimData[date_iso], -1, MONTH )",
+              ")"
+            ],
+            "formatString": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00",
+            "displayFolder": "6. Inteligência Temporal e Decisão"
+          },
+          {
+            "name": "Crescimento MoM %",
+            "expression": [
+              "DIVIDE (",
+              "    [Valor Contratado (BRL)] - [Faturamento Mês Anterior (BRL)],",
+              "    [Faturamento Mês Anterior (BRL)]",
+              ")"
+            ],
+            "formatString": "0.0%",
+            "displayFolder": "6. Inteligência Temporal e Decisão"
+          },
+          {
+            "name": "Faturamento Acumulado Ano (BRL)",
+            "expression": [
+              "TOTALYTD (",
+              "    [Valor Contratado (BRL)],",
+              "    DimData[date_iso]",
+              ")"
+            ],
+            "formatString": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00",
+            "displayFolder": "6. Inteligência Temporal e Decisão"
+          },
+          {
+            "name": "Média Móvel 3M (BRL)",
+            "expression": [
+              "VAR UltimaData = MAX ( DimData[date_iso] )",
+              "VAR Janela =",
+              "    CALCULATETABLE (",
+              "        VALUES ( DimData[year_month] ),",
+              "        DATESINPERIOD ( DimData[date_iso], UltimaData, -3, MONTH )",
+              "    )",
+              "RETURN",
+              "    AVERAGEX (",
+              "        Janela,",
+              "        CALCULATE ( [Valor Contratado (BRL)] )",
+              "    )"
+            ],
+            "formatString": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00",
+            "displayFolder": "6. Inteligência Temporal e Decisão"
           }
         ],
         "partitions": [

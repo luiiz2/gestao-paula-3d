@@ -24,9 +24,11 @@ abaixo **ou** o arquivo consolidado `sample_data/bi_synthetic/paula3d_modelo_est
 - **Fatos:** `FatoPedidoItem.csv`, `FatoPagamento.csv`, `FatoDespesa.csv`, `FatoEstoque.csv`
 - **Apoio à modelagem:** [bi/power_query.m](bi/power_query.m), [bi/measures.dax](bi/measures.dax)
   e [bi/POWER_BI_MODEL.md](bi/POWER_BI_MODEL.md)
-- **Projeto Power BI pronto (`.pbip`, 3 páginas e 24 visuais):**
-  [bi/powerbi_projeto/Paula3D_Gestao.pbip](bi/powerbi_projeto/Paula3D_Gestao.pbip) — basta ajustar
-  o parâmetro `PastaDataset` para `sample_data/bi_synthetic` e clicar em *Atualizar*
+- **Projeto Power BI pronto (`.pbip`, 3 páginas, 24 visuais e 24 medidas DAX):**
+  [bi/powerbi_projeto/Paula3D_Gestao.pbip](bi/powerbi_projeto/Paula3D_Gestao.pbip) — já
+  configurado para o dataset histórico de **12 meses** (`sample_data/bi_12m/`, 210 pedidos com
+  tendência sazonal, `MoM %`, `YTD` e Média Móvel 3M). Basta ajustar o parâmetro `PastaDataset`
+  para o caminho local da pasta `sample_data/bi_12m` e clicar em *Atualizar*
   ([guia rápido](bi/powerbi_projeto/README.md)).
 
 > **Status:** V1 completa + ETL/Modelo Estrela V2 + projeto Power BI Desktop `.pbip` implementados
@@ -54,6 +56,12 @@ abaixo **ou** o arquivo consolidado `sample_data/bi_synthetic/paula3d_modelo_est
 ![Materiais e estoque com alertas de mínimo](docs/images/04_materiais.png)
 
 ![Relatórios Excel e exportação do Modelo Estrela V2](docs/images/05_relatorios_bi.png)
+
+### Análise Executiva 12 Meses (`sample_data/bi_12m/` — 210 pedidos, Jan–Dez/2026)
+
+![Painel analítico de 12 meses gerado diretamente dos CSVs de sample_data/bi_12m](docs/images/06_bi_12m_painel.png)
+
+*Nota: visualização gerada diretamente a partir dos CSVs reconciliados de `sample_data/bi_12m/` (`scripts/seed_bi_12m.py`), com evolução mensal, média móvel de 3 meses, variação MoM, regime de caixa mensal e Curva ABC.*
 
 ## Arquitetura em camadas
 

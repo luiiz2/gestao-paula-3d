@@ -27,6 +27,8 @@ logs/
 *.xlsx
 !sample_data/bi_synthetic/
 !sample_data/bi_synthetic/*.xlsx
+!sample_data/bi_12m/
+!sample_data/bi_12m/*.xlsx
 
 # Ambiente e sistema operacional
 .env

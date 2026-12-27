@@ -1,0 +1,61 @@
+expense_id,order_id,paid_date_key,category,description,amount_cents,amount_brl
+1,,20260101,Compra de material,Compra 4kg PLA Branco Q1,40000,400.0
+2,,20260101,Compra de material,Compra 4kg PLA Preto Q1,43200,432.0
+3,,20260101,Compra de material,Compra 3kg PLA Cinza Q1,33600,336.0
+4,,20260101,Compra de material,Compra 2kg PLA Seda Q1,27000,270.0
+5,,20260101,Compra de material,Compra 400ml Tinta Q1,7200,72.0
+6,,20260101,Compra de material,Compra 80 Caixas Kraft Q1,28000,280.0
+7,,20260110,Energia,Rateio energia elétrica 2026-01,8800,88.0
+8,,20260115,Manutenção,"Bicos, lubrificante e revisão 2026-01",4500,45.0
+9,,20260120,Marketing,Impulsionamento catálogo 2026-01,7500,75.0
+10,,20260210,Energia,Rateio energia elétrica 2026-02,9100,91.0
+11,,20260215,Manutenção,"Bicos, lubrificante e revisão 2026-02",6000,60.0
+12,,20260220,Marketing,Impulsionamento catálogo 2026-02,7500,75.0
+13,,20260310,Energia,Rateio energia elétrica 2026-03,9400,94.0
+14,,20260315,Manutenção,"Bicos, lubrificante e revisão 2026-03",4500,45.0
+15,,20260320,Marketing,Impulsionamento catálogo 2026-03,7500,75.0
+16,,20260401,Compra de material,Compra 4kg PLA Branco Q2,40000,400.0
+17,,20260401,Compra de material,Compra 4kg PLA Preto Q2,43200,432.0
+18,,20260401,Compra de material,Compra 3kg PLA Cinza Q2,33600,336.0
+19,,20260401,Compra de material,Compra 2kg PLA Seda Q2,27000,270.0
+20,,20260401,Compra de material,Compra 400ml Tinta Q2,7200,72.0
+21,,20260401,Compra de material,Compra 80 Caixas Kraft Q2,28000,280.0
+22,,20260410,Energia,Rateio energia elétrica 2026-04,9700,97.0
+23,,20260415,Manutenção,"Bicos, lubrificante e revisão 2026-04",4500,45.0
+24,,20260420,Marketing,Impulsionamento catálogo 2026-04,7500,75.0
+25,,20260510,Energia,Rateio energia elétrica 2026-05,10000,100.0
+26,,20260515,Manutenção,"Bicos, lubrificante e revisão 2026-05",9000,90.0
+27,,20260520,Marketing,Impulsionamento catálogo 2026-05,7500,75.0
+28,,20260610,Energia,Rateio energia elétrica 2026-06,10300,103.0
+29,,20260615,Manutenção,"Bicos, lubrificante e revisão 2026-06",9000,90.0
+30,,20260620,Marketing,Impulsionamento catálogo 2026-06,7500,75.0
+31,,20260701,Compra de material,Compra 4kg PLA Branco Q3,40000,400.0
+32,,20260701,Compra de material,Compra 4kg PLA Preto Q3,43200,432.0
+33,,20260701,Compra de material,Compra 3kg PLA Cinza Q3,33600,336.0
+34,,20260701,Compra de material,Compra 2kg PLA Seda Q3,27000,270.0
+35,,20260701,Compra de material,Compra 400ml Tinta Q3,7200,72.0
+36,,20260701,Compra de material,Compra 80 Caixas Kraft Q3,28000,280.0
+37,,20260710,Energia,Rateio energia elétrica 2026-07,10600,106.0
+38,,20260715,Manutenção,"Bicos, lubrificante e revisão 2026-07",9000,90.0
+39,,20260720,Marketing,Impulsionamento catálogo 2026-07,7500,75.0
+40,,20260810,Energia,Rateio energia elétrica 2026-08,10900,109.0
+41,,20260815,Manutenção,"Bicos, lubrificante e revisão 2026-08",4500,45.0
+42,,20260820,Marketing,Impulsionamento catálogo 2026-08,7500,75.0
+43,,20260910,Energia,Rateio energia elétrica 2026-09,11200,112.0
+44,,20260915,Manutenção,"Bicos, lubrificante e revisão 2026-09",4500,45.0
+45,,20260920,Marketing,Impulsionamento catálogo 2026-09,12000,120.0
+46,,20261001,Compra de material,Compra 4kg PLA Branco Q4,40000,400.0
+47,,20261001,Compra de material,Compra 4kg PLA Preto Q4,43200,432.0
+48,,20261001,Compra de material,Compra 3kg PLA Cinza Q4,33600,336.0
+49,,20261001,Compra de material,Compra 2kg PLA Seda Q4,27000,270.0
+50,,20261001,Compra de material,Compra 400ml Tinta Q4,7200,72.0
+51,,20261001,Compra de material,Compra 80 Caixas Kraft Q4,28000,280.0
+52,,20261010,Energia,Rateio energia elétrica 2026-10,11500,115.0
+53,,20261015,Manutenção,"Bicos, lubrificante e revisão 2026-10",4500,45.0
+54,,20261020,Marketing,Impulsionamento catálogo 2026-10,12000,120.0
+55,,20261110,Energia,Rateio energia elétrica 2026-11,11800,118.0
+56,,20261115,Manutenção,"Bicos, lubrificante e revisão 2026-11",4500,45.0
+57,,20261120,Marketing,Impulsionamento catálogo 2026-11,12000,120.0
+58,,20261210,Energia,Rateio energia elétrica 2026-12,12100,121.0
+59,,20261215,Manutenção,"Bicos, lubrificante e revisão 2026-12",6000,60.0
+60,,20261220,Marketing,Impulsionamento catálogo 2026-12,12000,120.0

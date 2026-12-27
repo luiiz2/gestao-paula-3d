@@ -10,9 +10,29 @@
     "tabOrder": 1031
   },
   "visual": {
-    "visualType": "clusteredColumnChart",
+    "visualType": "lineChart",
     "query": {
       "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "DimData"
+                    }
+                  },
+                  "Property": "year_month"
+                }
+              },
+              "queryRef": "DimData.year_month",
+              "nativeQueryRef": "Mês",
+              "displayName": "Mês",
+              "active": true
+            }
+          ]
+        },
         "Y": {
           "projections": [
             {
@@ -23,12 +43,12 @@
                       "Entity": "_Medidas"
                     }
                   },
-                  "Property": "Recebimentos Líquidos (BRL)"
+                  "Property": "Valor Contratado (BRL)"
                 }
               },
-              "queryRef": "_Medidas.Recebimentos Líquidos (BRL)",
-              "nativeQueryRef": "Entradas",
-              "displayName": "Entradas",
+              "queryRef": "_Medidas.Valor Contratado (BRL)",
+              "nativeQueryRef": "Vendas",
+              "displayName": "Vendas",
               "format": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00"
             },
             {
@@ -39,28 +59,12 @@
                       "Entity": "_Medidas"
                     }
                   },
-                  "Property": "Despesas Pagas (BRL)"
+                  "Property": "Média Móvel 3M (BRL)"
                 }
               },
-              "queryRef": "_Medidas.Despesas Pagas (BRL)",
-              "nativeQueryRef": "Despesas",
-              "displayName": "Despesas",
-              "format": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Medidas"
-                    }
-                  },
-                  "Property": "Fluxo de Caixa (BRL)"
-                }
-              },
-              "queryRef": "_Medidas.Fluxo de Caixa (BRL)",
-              "nativeQueryRef": "Saldo",
-              "displayName": "Saldo",
+              "queryRef": "_Medidas.Média Móvel 3M (BRL)",
+              "nativeQueryRef": "Média 3M",
+              "displayName": "Média 3M",
               "format": "\"R$\"\\ #,0.00;-\"R$\"\\ #,0.00;\"R$\"\\ #,0.00"
             }
           ]
@@ -233,7 +237,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Entradas vs. despesas'"
+                  "Value": "'Evolução mensal (vendas e média 3M)'"
                 }
               }
             },
@@ -292,7 +296,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Resultado de caixa (R$)'"
+                  "Value": "'Série temporal (R$)'"
                 }
               }
             },
