@@ -11,6 +11,7 @@ from pathlib import Path
 
 from src.database import (
     STATUS_PEDIDOS,
+    atualizar_status_pedido,
     banco_vazio,
     criar_insumo,
     criar_pedido,
@@ -173,12 +174,13 @@ def popular_banco_demo(
         custo_filamento = (consumo_g / 1000.0) * custos_kg[insumo_nome]
         custo_producao = round(custo_filamento + custo_extra + 5.50, 2)
 
-        criar_pedido(
+        status_criacao = "Orçamento" if status == "Orçamento" else "Fila de Impressão"
+        pid, _ = criar_pedido(
             target,
             data_pedido=data_ped.isoformat(),
             cliente=cliente,
             produto=produto,
-            status=status,
+            status=status_criacao,
             insumo_principal_id=ids_insumos[insumo_nome],
             consumo_gramas=consumo_g,
             custo_producao=custo_producao,
@@ -186,6 +188,8 @@ def popular_banco_demo(
             prazo_entrega=prazo.isoformat(),
             data_mov=f"{data_ped.isoformat()} {rng.randint(10, 19):02d}:15:00",
         )
+        if status != status_criacao:
+            atualizar_status_pedido(target, pid, status)
 
     # Ajusta baixas de expedição/perdas para deixar 2 itens abaixo do mínimo (Crítico)
     # e Tinta Acrílica em Atenção logo na abertura do painel.
