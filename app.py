@@ -436,28 +436,42 @@ def _render_dashboard(db_path: Path) -> None:
                 _ir_para_aba(ABAS[2])
         return
 
+    if not df_pedidos.empty:
+        min_data = date.fromisoformat(str(df_pedidos["data_pedido"].min()))
+        max_data = date.fromisoformat(str(df_pedidos["data_pedido"].max()))
+    else:
+        min_data = date.today() - timedelta(days=60)
+        max_data = date.today()
+
+    if st.session_state.pop("bi_reset_filtros", False):
+        st.session_state["bi_data_ini"] = min_data
+        st.session_state["bi_data_fim"] = max_data
+        st.session_state["bi_status_sel"] = list(STATUS_PEDIDOS)
+
     st.markdown("<div style='height:6px'></div>", unsafe_allow_html=True)
     with st.expander("Filtros de período e status", expanded=False):
-        c_ini, c_fim, c_st = st.columns([1, 1, 2])
-        if not df_pedidos.empty:
-            min_data = date.fromisoformat(str(df_pedidos["data_pedido"].min()))
-            max_data = date.fromisoformat(str(df_pedidos["data_pedido"].max()))
-        else:
-            min_data = date.today() - timedelta(days=60)
-            max_data = date.today()
-
-        data_inicio = c_ini.date_input(
-            "Data inicial", value=min_data, format="DD/MM/YYYY", key="bi_data_ini"
-        )
-        data_fim = c_fim.date_input(
-            "Data final", value=max_data, format="DD/MM/YYYY", key="bi_data_fim"
-        )
-        status_sel = c_st.multiselect(
-            "Status dos pedidos",
-            options=list(STATUS_PEDIDOS),
-            default=list(STATUS_PEDIDOS),
-            key="bi_status_sel",
-        )
+        with st.form("form_filtros_bi", border=False):
+            c_ini, c_fim, c_st = st.columns([1, 1, 2])
+            data_inicio = c_ini.date_input(
+                "Data inicial", value=min_data, format="DD/MM/YYYY", key="bi_data_ini"
+            )
+            data_fim = c_fim.date_input(
+                "Data final", value=max_data, format="DD/MM/YYYY", key="bi_data_fim"
+            )
+            status_sel = c_st.multiselect(
+                "Status dos pedidos",
+                options=list(STATUS_PEDIDOS),
+                default=list(STATUS_PEDIDOS),
+                key="bi_status_sel",
+            )
+            fb1, fb2, _ = st.columns([1.2, 1.4, 2.4])
+            aplicou = fb1.form_submit_button("Aplicar filtros", type="primary", width="stretch")
+            limpou = fb2.form_submit_button("Restaurar filtros", width="stretch")
+        if limpou:
+            st.session_state["bi_reset_filtros"] = True
+            st.rerun()
+        if aplicou:
+            st.toast("Filtros aplicados.")
 
     if data_inicio > data_fim:
         st.warning("A data inicial não pode ser posterior à data final.")
@@ -468,6 +482,11 @@ def _render_dashboard(db_path: Path) -> None:
         data_inicio=data_inicio,
         data_fim=data_fim,
         status_selecionados=status_sel,
+    )
+    st.caption(
+        f"Período exibido: {data_inicio.strftime('%d/%m/%Y')} a {data_fim.strftime('%d/%m/%Y')} · "
+        f"{len(df_filtrado)} de {len(df_pedidos)} pedidos "
+        f"(base disponível: {min_data.strftime('%d/%m/%Y')} a {max_data.strftime('%d/%m/%Y')})"
     )
     kpis = calcular_kpis(df_filtrado)
 
@@ -517,7 +536,7 @@ def _render_dashboard(db_path: Path) -> None:
         st.info("Nenhum pedido encontrado para os filtros aplicados.")
         return
 
-    abertos = df_pedidos[df_pedidos["status"] != "Entregue"].copy()
+    abertos = df_filtrado[df_filtrado["status"] != "Entregue"].copy()
     if not abertos.empty:
         abertos["prazo_sort"] = abertos["prazo_entrega"].fillna("9999-12-31")
         abertos = abertos.sort_values(["prazo_sort", "id"]).head(5)
@@ -1250,23 +1269,37 @@ def _render_relatorios(db_path: Path) -> None:
 
     df_pedidos, df_insumos, df_mov = carregar_dataframes(db_path)
 
-    with st.expander("Filtros de período e status", expanded=False):
-        c1, c2, c3 = st.columns([1, 1, 2])
-        if not df_pedidos.empty:
-            min_d = date.fromisoformat(str(df_pedidos["data_pedido"].min()))
-            max_d = date.fromisoformat(str(df_pedidos["data_pedido"].max()))
-        else:
-            min_d = date.today() - timedelta(days=60)
-            max_d = date.today()
+    if not df_pedidos.empty:
+        min_d = date.fromisoformat(str(df_pedidos["data_pedido"].min()))
+        max_d = date.fromisoformat(str(df_pedidos["data_pedido"].max()))
+    else:
+        min_d = date.today() - timedelta(days=60)
+        max_d = date.today()
 
-        d_ini = c1.date_input("Data inicial", value=min_d, format="DD/MM/YYYY", key="rel_ini")
-        d_fim = c2.date_input("Data final", value=max_d, format="DD/MM/YYYY", key="rel_fim")
-        st_sel = c3.multiselect(
-            "Status",
-            options=list(STATUS_PEDIDOS),
-            default=list(STATUS_PEDIDOS),
-            key="rel_status",
-        )
+    if st.session_state.pop("rel_reset_filtros", False):
+        st.session_state["rel_ini"] = min_d
+        st.session_state["rel_fim"] = max_d
+        st.session_state["rel_status"] = list(STATUS_PEDIDOS)
+
+    with st.expander("Filtros de período e status", expanded=False):
+        with st.form("form_filtros_rel", border=False):
+            c1, c2, c3 = st.columns([1, 1, 2])
+            d_ini = c1.date_input("Data inicial", value=min_d, format="DD/MM/YYYY", key="rel_ini")
+            d_fim = c2.date_input("Data final", value=max_d, format="DD/MM/YYYY", key="rel_fim")
+            st_sel = c3.multiselect(
+                "Status",
+                options=list(STATUS_PEDIDOS),
+                default=list(STATUS_PEDIDOS),
+                key="rel_status",
+            )
+            rb1, rb2, _ = st.columns([1.2, 1.4, 2.4])
+            rel_aplicou = rb1.form_submit_button("Aplicar filtros", type="primary", width="stretch")
+            rel_limpou = rb2.form_submit_button("Restaurar filtros", width="stretch")
+        if rel_limpou:
+            st.session_state["rel_reset_filtros"] = True
+            st.rerun()
+        if rel_aplicou:
+            st.toast("Filtros aplicados.")
 
     if d_ini > d_fim:
         st.warning("A data inicial não pode ser posterior à data final.")
@@ -1277,6 +1310,11 @@ def _render_relatorios(db_path: Path) -> None:
         data_inicio=d_ini,
         data_fim=d_fim,
         status_selecionados=st_sel,
+    )
+    st.caption(
+        f"Período exibido: {d_ini.strftime('%d/%m/%Y')} a {d_fim.strftime('%d/%m/%Y')} · "
+        f"{len(df_ped_f)} de {len(df_pedidos)} pedidos "
+        f"(base disponível: {min_d.strftime('%d/%m/%Y')} a {max_d.strftime('%d/%m/%Y')})"
     )
     df_resumo = resumo_financeiro_mensal(df_ped_f)
 

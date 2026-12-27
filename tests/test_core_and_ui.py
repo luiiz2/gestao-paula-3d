@@ -309,6 +309,37 @@ def test_app_inicia_zerado_e_botao_carrega_e_limpa_demo(
     assert listar_pedidos(db_file) == []
 
 
+def test_filtros_visao_geral_com_botao_aplicar_e_proximas_entregas(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from datetime import date, timedelta
+
+    db_file = tmp_path / "filtros.db"
+    monkeypatch.setenv("DB_PATH", str(db_file))
+    monkeypatch.setenv("AUTO_SEED_IF_EMPTY", "true")
+
+    at = AppTest.from_file(str(REPO_ROOT / "app.py")).run(timeout=25)
+    assert not at.exception
+    fat_total = at.metric[0].value
+
+    # Filtra apenas pedidos bem antigos (nenhum aberto -> Próximas entregas deve sumir)
+    data_corte = date.today() - timedelta(days=30)
+    at.date_input(key="bi_data_fim").set_value(data_corte)
+    btn_aplicar = next(b for b in at.button if b.label == "Aplicar filtros")
+    btn_aplicar.click().run(timeout=25)
+    assert not at.exception
+    assert at.metric[0].value != fat_total
+    assert not any("Próximas entregas" in m.value for m in at.markdown)
+
+    # Restaura filtros e volta ao total completo
+    btn_restaurar = next(b for b in at.button if b.label == "Restaurar filtros")
+    btn_restaurar.click().run(timeout=25)
+    assert not at.exception
+    assert at.metric[0].value == fat_total
+    assert any("Próximas entregas" in m.value for m in at.markdown)
+
+
 def test_auto_seed_popula_banco_novo_e_vazio_e_e_idempotente(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
